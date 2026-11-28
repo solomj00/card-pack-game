@@ -334,7 +334,18 @@
   }
   G.go = go;
   G.on("pictures", () => { if (!$("workshop").hidden) { paintControls(); paintMine(); } });
-  const route = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart" }[location.hash] || "play");
+  const route = () => {
+    // a trade link: open the Trading mart with that trade
+    if (location.hash.startsWith("#trade=")) {
+      const code = decodeURIComponent(location.hash.slice(7));
+      history.replaceState(null, "", location.pathname + location.search + "#mart");
+      go("mart");
+      if (window.CardMart) window.CardMart.openCode(code);
+      return;
+    }
+    goHash();
+  };
+  const goHash = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart" }[location.hash] || "play");
   addEventListener("hashchange", route);
   $("tabPlay").onclick = (e) => { e.preventDefault(); go("play"); G.showPicker(); };
   document.querySelector(".logo").onclick = (e) => { e.preventDefault(); go("play"); G.showPicker(); };

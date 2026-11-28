@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -222,7 +222,7 @@
     <!-- Trading mart -->
     <section id="martView" class="mart" hidden>
       <section class="panel">
-        <div class="panel-head"><div><h2>Trader stalls</h2><p>Swap your spare cards or coins for something new. Deals change every 4 hours.</p></div>
+        <div class="panel-head"><div><h2>Trader stalls</h2><p>Swap spare cards or coins for something new, or sell to buyers. Haggle once per deal. Deals change every 4 hours.</p></div>
           <div class="head-right"><span class="hit-count" id="stallTimer"></span><button type="button" class="btn small alt" id="restock">Restock now</button></div></div>
         <div class="stalls" id="stalls"></div>
       </section>
@@ -235,7 +235,7 @@
       </section>
 
       <section class="panel">
-        <div class="panel-head"><div><h2>Trade with a friend</h2><p>Make an offer, send the code, and they send a reply code back. Cards you made travel inside the code, pictures and all.</p></div></div>
+        <div class="panel-head"><div><h2>Trade with a friend</h2><p>Make an offer with cards and coins, then send a link. Your friend opens it, accepts, and sends a reply back. Cards you made travel inside, pictures and all.</p></div></div>
         <div class="friend">
           <div class="friend-make">
             <h3>1. Make an offer</h3>
@@ -247,6 +247,10 @@
               <input type="search" id="tradeQ" placeholder="Search cards" aria-label="Search cards to trade">
             </div>
             <div class="trade-pick" id="tradePick"></div>
+            <div class="trade-coins-in" id="tradeCoins">
+              <label class="field">Coins I give<input type="number" id="tradeGc" min="0" step="5" inputmode="numeric" placeholder="0"></label>
+              <label class="field">Coins I want<input type="number" id="tradeWc" min="0" step="5" inputmode="numeric" placeholder="0"></label>
+            </div>
             <div class="trade-sum" id="tradeSum"></div>
             <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="makeCode">Make trade code</button></div>
             <div class="trade-out" id="tradeOut" hidden></div>
@@ -254,12 +258,17 @@
           </div>
           <div class="friend-read">
             <h3>2. Paste a code from a friend</h3>
-            <p class="muted">Paste an offer to see it and accept, or paste the reply to an offer you made.</p>
+            <p class="muted">Opened a trade link? It shows up here automatically. You can also paste an offer or a reply code.</p>
             <textarea id="codeIn" rows="4" placeholder="TRADE-..."></textarea>
             <div class="actions" style="justify-content:flex-start"><button type="button" class="btn alt" id="readCode">Open code</button></div>
             <div id="codeResult"></div>
           </div>
         </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Trade history</h2><p>Your last 25 trades.</p></div></div>
+        <ol class="trade-log" id="tradeLog"></ol>
       </section>
     </section>
 
@@ -326,11 +335,11 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=23"></script>
-<script src="game.js?v=23"></script>
-<script src="builder.js?v=23"></script>
-<script src="maker.js?v=23"></script>
-<script src="extras.js?v=23"></script>
-<script src="mart.js?v=23"></script>
+<script src="cards.js?v=25"></script>
+<script src="game.js?v=25"></script>
+<script src="builder.js?v=25"></script>
+<script src="maker.js?v=25"></script>
+<script src="extras.js?v=25"></script>
+<script src="mart.js?v=25"></script>
 </body>
 </html>

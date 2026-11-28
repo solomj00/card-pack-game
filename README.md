@@ -128,15 +128,22 @@ Packs cost coins. New players start with 500.
 - **Settings:** XP, levels and shop prices live in `PROGRESS` in `cards.js`.
 
 ## Trading mart
-- **Trader stalls:** four computer traders offer a card, often one you're missing, for your spare duplicates or for coins below shop price. Deals change every 4 hours, or you can pay 50 coins to restock early.
-- **Trade-up machine:** put in 5 spare cards of one rarity and get 1 random card of the next rarity up. Only extra copies are used, so you never lose your last one.
+- **Trader stalls:** four traders sell cards, often ones you're missing, for your spare duplicates or for coins below shop price.
+- **Buyers:** Pip and Lady Vex buy specific cards you own for 2 to 3 times their normal sell value.
+- **Haggle:** once per deal, you can ask for a better price. About half the time the trader agrees.
+- **Fairness meter:** every deal shows what you give and get in coin value, rated **Great deal**, **Fair trade** or **Bad deal for you**.
+- **Restocking:** deals change every 4 hours, or you can pay 50 coins to restock early.
+- **Trade-up machine:** put in 5 spare cards of one rarity and get 1 random card of the next rarity up. Only extra copies are used.
 - **Trade with a friend:**
-  1. Pick the cards you give and the cards you want, then press **Make trade code**. Your cards are held until the trade finishes.
-  2. Send the code to a friend. They paste it, see the offer, and accept.
-  3. They send you their reply code. You paste it and get your cards.
-  - You can cancel a waiting offer at any time to get your cards back.
+  1. Pick the cards and coins you give and want. The fairness meter updates as you go.
+  2. Press **Make trade code**, then **Share link**. On phones this opens the share menu. Your cards and coins are held until the trade finishes.
+  3. Your friend opens the link, and the trade appears in their Trading mart. They press **Accept** and send you the reply link.
+  4. You open the reply link and get your cards and coins.
+  - You can also copy and paste codes instead of links.
+  - You can cancel a waiting offer to get everything back.
   - Each code works only once.
-  - Cards you made can be traded. Their details and a smaller copy of the picture travel inside the code, so codes with made cards are longer.
+  - Cards you made travel inside the code, pictures and all. Links with pictures are long, so if a message cuts one off, send the code instead.
+- **Trade history:** your last 25 trades.
 - The settings are at the top of `mart.js`.
 
 ## Colours and look

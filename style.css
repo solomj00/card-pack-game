@@ -915,3 +915,34 @@ body.quake .main { animation: quake .7s ease-out; }
   .head-right { justify-content: flex-start; }
 }
 @media (max-width: 520px) { .panel-head { flex-wrap: wrap; } }
+
+/* =====================  Better trades  ===================== */
+.meter { display: grid; gap: 4px; }
+.meter-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+.meter-bar i { display: block; height: 100%; border-radius: inherit; background: var(--mc); transition: width .3s; }
+.meter-txt { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.meter-txt b { color: var(--mc); font-size: 13px; text-align: center; }
+.meter.great { --mc: #5fe0a5; } .meter.fair { --mc: #ffcf33; } .meter.bad { --mc: #ff7a93; }
+.stall-acts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.stall-acts .btn { width: 100%; }
+.stall-acts .haggle { width: auto; white-space: nowrap; }
+.stall header { position: relative; }
+.buyer-tag { margin-left: auto; align-self: flex-start; background: var(--tc); color: #1b1214; font: 700 11px var(--body-font); font-style: normal; padding: 2px 8px; border-radius: 999px; }
+.stall.buyer { background: linear-gradient(180deg, rgba(255, 207, 51, .06), transparent 40%), var(--panel2); }
+.deal .count { white-space: nowrap; }
+.trade-coins-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.trade-coins-in input { min-height: 44px; font: 600 16px var(--body-font); border-radius: 10px; border: 1px solid var(--line); background: #0f1626; color: var(--text); padding: 8px 12px; }
+.trade-coins-in input:focus-visible { outline: 2px solid var(--accent); }
+.trade-sum .meter { margin-top: 8px; }
+.trade-coins { display: inline-flex; align-items: center; margin-top: 8px; font-weight: 700; color: #ffe38a; }
+.trade-view + .meter { margin-top: 14px; }
+.share-acts { justify-content: flex-start; margin-top: 4px; }
+.small-note { font-size: 13px; margin: 6px 0 0; }
+.trade-out details { margin-top: 8px; }
+.trade-out summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 32px; }
+.trade-log { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.trade-log li { display: flex; justify-content: space-between; gap: 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.trade-log time { color: var(--muted); white-space: nowrap; }
+@media (max-width: 520px) { .stall-acts { grid-template-columns: minmax(0, 1fr); } .stall-acts .haggle { width: 100%; } }
+.have { color: var(--muted); font-size: 12px; }
+.have.lack { color: #ff8fa8; }
