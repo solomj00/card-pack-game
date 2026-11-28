@@ -88,6 +88,7 @@
       let total = 0;
       for (const c of spares) {
         if (total >= worth || want.length >= 4) break;
+        if (val(c) > Math.max(2, (worth - total) * 1.5)) continue;   // don't ask for something worth far more than what's left
         const n = Math.min(spare(c), Math.ceil((worth - total) / val(c)), 3);
         if (n > 0) { want.push({ id: c.id, n }); total += n * val(c); }
       }
