@@ -402,7 +402,7 @@
         font-size="${fs.toFixed(1)}" font-weight="800" fill="${jackpot ? "#4a3206" : "#fff"}" font-family="Sora, sans-serif">${short(s.coins)}</text>`;
     });
     $("wheelSvg").innerHTML = `<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffcf33"/><stop offset="1" stop-color="#c58b14"/></linearGradient></defs>
-      <g id="wheelRot" style="transform:rotate(${wheelRot}deg)">${out}</g>
+      <g id="wheelRot" transform="rotate(${wheelRot % 360})">${out}</g>
       <circle r="${R + 4}" fill="none" stroke="#ffcf33" stroke-width="6"/>
       ${Array.from({ length: 24 }, (_, i) => { const [x, y] = pt(i * 15, R + 4); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#fff8d6"/>`; }).join("")}`;
     return sl;
@@ -430,24 +430,23 @@
     save.lastFree = Date.now(); store(); renderWallet();   // the spin is used as soon as it starts
     const span = (win.chance / total) * 360, jitter = (Math.random() - 0.5) * span * 0.7;
     const target = wheelRot + 360 * 6 + ((((-win.mid - jitter - wheelRot) % 360) + 360) % 360);
-    const g2 = $("wheelRot"), dur = calm ? 0.01 : 5;
+    // Turn the wheel frame by frame (works the same in every browser). With "reduce motion"
+    // switched on in the computer's settings, the spin is shorter and gentler but still happens.
+    const g2 = $("wheelRot"), dur = calm ? 1.5 : 5, from = wheelRot, dist = target - from;
     $("wheelMsg").textContent = "Spinning…"; paintWheel();
-    g2.style.transition = `transform ${dur}s cubic-bezier(.12,.72,.12,1)`;
-    requestAnimationFrame(() => { g2.style.transform = `rotate(${target}deg)`; });
-    // tick sound as slices pass the pointer
-    let last = wheelRot, t0 = performance.now();
-    const tick = () => {
-      const m = getComputedStyle(g2).transform;
-      if (m && m !== "none") {
-        const [a, b] = m.slice(7, -1).split(",").map(Number);
-        const deg = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
-        if (Math.abs(deg - (last % 360)) > 12) { tone(1400, 0, .025, "square", .03); last = deg; }
-      }
-      if (performance.now() - t0 < dur * 1000) requestAnimationFrame(tick);
+    const ease = (t) => 1 - Math.pow(1 - t, 4);           // fast start, long slow finish
+    const setRot = (deg) => g2.setAttribute("transform", `rotate(${(deg % 360).toFixed(2)})`);
+    const SLICE = 360 / Math.max(8, sl.length);
+    let lastTick = from, t0 = performance.now();
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / (dur * 1000)), deg = from + dist * ease(t);
+      setRot(deg);
+      if (deg - lastTick >= SLICE) { tone(1400, 0, .025, "square", .03); lastTick = deg; }   // tick as slices pass
+      if (t < 1 && spinning) requestAnimationFrame(frame);
     };
-    if (!calm) requestAnimationFrame(tick);
+    requestAnimationFrame(frame);
     setTimeout(() => {
-      wheelRot = target; spinning = false;
+      wheelRot = target; spinning = false; setRot(target);
       earn(win.coins);
       emit("spin", { coins: win.coins, jackpot: win.coins === Math.max(...sl.map((s) => s.coins)) });
       const top = Math.max(...sl.map((s) => s.coins)), big = win.coins >= top / 10;
