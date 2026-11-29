@@ -141,7 +141,7 @@ Packs cost coins. New players start with 500.
 - **Haggle:** once per deal, you can ask for a better price. About half the time the trader agrees.
 - **Fairness meter:** every deal shows what you give and get in coin value, rated **Great deal**, **Fair trade** or **Bad deal for you**.
 - **Restocking:** deals change every 4 hours, or you can pay 50 coins to restock early.
-- **Trade-up machine:** put in 5 spare cards of one rarity and get 1 random card of the next rarity up. Only extra copies are used.
+- **Trade-up machine:** put in 5 spare cards of one rarity and get 1 random card of the next rarity up. Only extra copies are used. **Trade up all** uses every spare card of that rarity at once and shows all the cards you got. The machine also shows every card you could get.
 - **Trade with a friend:**
   1. Pick the cards and coins you give and want. The fairness meter updates as you go.
   2. Press **Make trade code**, then **Share link**. On phones this opens the share menu. Your cards and coins are held until the trade finishes.

@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -231,7 +231,8 @@
         <div class="panel-head"><div><h2>Trade-up machine</h2><p>Turn spare cards into a rarer one.</p></div></div>
         <div class="seg up-tabs" role="radiogroup" aria-label="Rarity to trade up" id="upTabs"></div>
         <div id="upInfo"></div>
-        <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="tradeUpBtn">Trade up</button></div>
+        <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="tradeUpBtn">Trade up</button><button type="button" class="btn alt" id="tradeUpAll">Trade up all</button></div>
+        <div id="upPool"></div>
       </section>
 
       <section class="panel">
@@ -335,11 +336,11 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=28"></script>
-<script src="game.js?v=28"></script>
-<script src="builder.js?v=28"></script>
-<script src="maker.js?v=28"></script>
-<script src="extras.js?v=28"></script>
-<script src="mart.js?v=28"></script>
+<script src="cards.js?v=29"></script>
+<script src="game.js?v=29"></script>
+<script src="builder.js?v=29"></script>
+<script src="maker.js?v=29"></script>
+<script src="extras.js?v=29"></script>
+<script src="mart.js?v=29"></script>
 </body>
 </html>

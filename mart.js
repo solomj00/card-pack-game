@@ -155,20 +155,48 @@
 
   // =================== 2. Trade-up machine ===================
   let upRarity = RARITY_KEYS[0];
-  function tradeUp() {
+  // times = how many trade-ups to do; "all" uses every spare card of this rarity
+  function tradeUp(times = 1) {
     const ri = G.rank(upRarity), next = RARITY_KEYS[ri + 1];
     const targets = G.cards.filter((c) => c.rarity === next);
     if (!next || !targets.length) { G.toast("There's nothing to trade up into from here."); return; }
-    const spares = G.cards.filter((c) => c.rarity === upRarity && spare(c) > 0).sort((a, b) => spare(b) - spare(a));
-    if (spares.reduce((t, c) => t + spare(c), 0) < TRADE_UP) { G.toast(`You need ${TRADE_UP} spare ${esc(RARITIES[upRarity].label)} cards.`); return; }
-    let left = TRADE_UP;
-    while (left > 0) { const c = spares.find((x) => spare(x) > 0); take(c.id); left--; spares.sort((a, b) => spare(b) - spare(a)); }
-    const got = targets[Math.floor(Math.random() * targets.length)], isNew = !owned(got.id);
-    give(got.id);
-    log(`Traded up ${TRADE_UP} ${RARITIES[upRarity].label} cards for ${got.name}`);
-    G.celebrate(G.rarityOf(got));
-    done(`Trade-up complete: <b>${esc(got.name)}</b> (${esc(G.rarityOf(got).label)})${isNew ? " · New!" : ""}`);
-    G.inspect(got.id);
+    const spares = G.cards.filter((c) => c.rarity === upRarity && spare(c) > 0);
+    const have = spares.reduce((t, c) => t + spare(c), 0);
+    const n = times === "all" ? Math.floor(have / TRADE_UP) : Math.min(times, Math.floor(have / TRADE_UP));
+    if (n < 1) { G.toast(`You need ${TRADE_UP} spare ${esc(RARITIES[upRarity].label)} cards.`); return; }
+    const got = [], fresh = new Set();
+    for (let k = 0; k < n; k++) {
+      for (let left = TRADE_UP; left > 0; left--) {
+        spares.sort((a, b) => spare(b) - spare(a));
+        take(spares[0].id);
+      }
+      const c = targets[Math.floor(Math.random() * targets.length)];
+      if (!owned(c.id)) fresh.add(c.id);
+      give(c.id); got.push(c);
+    }
+    log(n === 1 ? `Traded up ${TRADE_UP} ${RARITIES[upRarity].label} cards for ${got[0].name}`
+      : `Traded up ${n * TRADE_UP} ${RARITIES[upRarity].label} cards for ${n} ${RARITIES[next].label} cards`);
+    G.celebrate(G.rarityOf(got[0]));
+    if (n === 1) {
+      done(`Trade-up complete: <b>${esc(got[0].name)}</b> (${esc(G.rarityOf(got[0]).label)})${fresh.size ? " · New!" : ""}`);
+      G.inspect(got[0].id);
+      return;
+    }
+    done(`Traded up ${n} times · ${n} ${esc(RARITIES[next].label)} cards`);
+    // Show every card you got
+    const tally = {};
+    got.forEach((c) => { tally[c.id] = (tally[c.id] || 0) + 1; });
+    $("boxTitle").textContent = "Trade-up results";
+    $("boxBody").innerHTML = `
+      <p class="box-sum"><b>${n} trade-ups</b> · used ${n * TRADE_UP} spare ${esc(RARITIES[upRarity].label)} cards · got ${n} ${esc(RARITIES[next].label)} cards · ${fresh.size} new to your collection</p>
+      <div class="grid up-results">${Object.keys(tally).map((id) => {
+        const c = G.byId(id);
+        return miniCard(c, `${tally[id] > 1 ? `<span class="count">×${tally[id]}</span>` : ""}${fresh.has(id) ? '<span class="new-tag">New!</span>' : ""}`);
+      }).join("")}</div>
+      <div class="actions"><button class="btn alt" data-close>Done</button></div>`;
+    const d = $("boxDlg");
+    if (!d.open) d.showModal();
+    d.addEventListener("close", () => { $("boxTitle").textContent = "Booster box"; }, { once: true });
   }
 
   // =================== 3. Trade with a friend (codes) ===================
@@ -346,8 +374,14 @@
     $("upInfo").innerHTML = `<p>Put in <b>${TRADE_UP} spare ${esc(RARITIES[upRarity].label)}</b> cards and get <b>1 random ${esc(RARITIES[next].label)}</b>. Only extra copies are used, so you never lose your last one.</p>
       <div class="up-meter"><span style="width:${Math.min(100, (have / TRADE_UP) * 100)}%"></span></div>
       <p class="muted">You have ${have} spare ${esc(RARITIES[upRarity].label)} card${have === 1 ? "" : "s"}${have >= TRADE_UP ? ` · enough for ${Math.floor(have / TRADE_UP)} trade-up${have >= TRADE_UP * 2 ? "s" : ""}` : ""}.</p>`;
-    $("tradeUpBtn").disabled = have < TRADE_UP || !G.cards.some((c) => c.rarity === next);
+    const can = have >= TRADE_UP && G.cards.some((c) => c.rarity === next), times = Math.floor(have / TRADE_UP);
+    $("tradeUpBtn").disabled = !can;
     $("tradeUpBtn").textContent = `Trade up to ${RARITIES[next].label}`;
+    $("tradeUpAll").disabled = !can || times < 2;
+    $("tradeUpAll").textContent = times >= 2 ? `Trade up all (${times}×)` : "Trade up all";
+    const pool = G.cards.filter((c) => c.rarity === next);
+    $("upPool").innerHTML = pool.length ? `<p class="muted">You could get any of these ${pool.length} ${esc(RARITIES[next].label)} cards:</p>
+      <div class="up-pool">${pool.map((c) => miniCard(c, owned(c.id) ? "" : '<span class="new-tag">Need</span>')).join("")}</div>` : "";
   }
   function paintFriend() {
     const m = M();
@@ -381,7 +415,8 @@
   $("stalls").addEventListener("click", (e) => { const b = e.target.closest("[data-deal]"); if (b) acceptOffer(+b.dataset.deal); });
   $("restock").onclick = restock;
   $("upTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-up]"); if (b) { upRarity = b.dataset.up; paintTradeUp(); } });
-  $("tradeUpBtn").onclick = tradeUp;
+  $("tradeUpBtn").onclick = () => tradeUp(1);
+  $("tradeUpAll").onclick = () => tradeUp("all");
   document.querySelectorAll("[data-side]").forEach((b) => (b.onclick = () => { side = b.dataset.side; paintFriend(); }));
   $("tradeQ").addEventListener("input", (e) => { q = e.target.value.trim(); paintFriend(); });
   $("tradeGc").addEventListener("input", (e) => { draft.gc = Math.max(0, Math.round(+e.target.value || 0)); paintFriend(); });
