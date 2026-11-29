@@ -90,6 +90,14 @@ If there are no packs yet, the site starts in the workshop.
 - If a pack has no card at the rarity it rolls, it uses the closest rarity it does have.
 
 ## Opening packs
+- **Best hits:** each pack in the picker shows its three rarest cards.
+- **Pack pages:** tap a pack, or **See pack**, to open its own page. It has:
+  - the pack, big. Tap it to open, or use **Open pack** or **Box of 10**.
+  - the chance per pack for each rarity, the price, and the average value back
+  - **Chase cards:** the rarest cards in the pack, with about how many packs it takes to pull each one
+  - **Your best pulls from this pack**
+  - **Every card in this pack**, with the ones you're missing greyed out
+- **Links and Back:** each pack page has its own link (`#pack-...`) you can bookmark or share. The browser's Back button returns to all packs.
 - **Reveal style:** **One by one** shows a stack you tap through, rarest card last. **All at once** lays every card out face down and flips them in a row. The site remembers your choice.
 - **Space bar:** opens a pack, reveals the next card, or opens another of the same pack.
 - **Open a box of 10:** the button under each pack opens 10 at once and shows every hit.

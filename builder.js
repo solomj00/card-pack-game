@@ -330,7 +330,7 @@
     if ((view === "shop" || view === "rewards") && window.CardExtras) window.CardExtras.paint(view);
     if (view === "mart" && window.CardMart) window.CardMart.paint();
     if (play && render && !document.querySelector("#stage .chosen, #stage .table, #stage .results")) G.showPicker();
-    if (play && location.hash) history.replaceState(null, "", location.pathname + location.search);
+    if (play && location.hash && !location.hash.startsWith("#pack-")) history.replaceState(null, "", location.pathname + location.search);
   }
   G.go = go;
   G.on("pictures", () => { if (!$("workshop").hidden) { paintControls(); paintMine(); } });
@@ -343,12 +343,14 @@
       if (window.CardMart) window.CardMart.openCode(code);
       return;
     }
+    // a pack's own page
+    if (location.hash.startsWith("#pack-")) { go("play", false); G.showPackByKey(decodeURIComponent(location.hash.slice(6))); return; }
     goHash();
   };
   const goHash = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart" }[location.hash] || "play");
   addEventListener("hashchange", route);
-  $("tabPlay").onclick = (e) => { e.preventDefault(); go("play"); G.showPicker(); };
-  document.querySelector(".logo").onclick = (e) => { e.preventDefault(); go("play"); G.showPicker(); };
+  $("tabPlay").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); go("play"); G.showPicker(); };
+  document.querySelector(".logo").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); go("play"); G.showPicker(); };
 
   // Nothing to open yet? Start where the player needs to go next.
   // (the other scripts load after this file, so wait until they all have)

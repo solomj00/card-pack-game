@@ -491,12 +491,38 @@
   $("freeCoins").onclick = claimFree;
   setInterval(renderWallet, 30e3);
 
+  // The rarest cards a pack can give (its "best hits")
+  const chaseCards = (pack, n = 3) => poolFor(pack).slice().sort((a, b) => rank(b.rarity) - rank(a.rarity) || (save.owned[a.id] ? 1 : 0) - (save.owned[b.id] ? 1 : 0)).slice(0, n);
+  // About how many packs it takes to pull one specific card
+  function packsPerCard(pack, c) {
+    const pool = poolFor(pack), has = new Set(pool.map((x) => rank(x.rarity))), r = rank(c.rarity);
+    const same = pool.filter((x) => rank(x.rarity) === r).length || 1;
+    let none = 1;
+    for (const slot of pack.slots) {
+      const opts = RARITY_KEYS.slice(Math.max(0, rank(slot.min)));
+      const total = opts.reduce((t, k) => t + weightOf(k, pack.luck || 1), 0);
+      const pr = opts.filter((k) => resolveRank(rank(k), slot.min, has) === r).reduce((t, k) => t + weightOf(k, pack.luck || 1), 0) / total;
+      none *= 1 - pr / same;
+    }
+    const p = 1 - none;
+    return p > 0 ? 1 / p : Infinity;
+  }
+  const perText = (n) => (!isFinite(n) ? "can't drop" : n <= 1.05 ? "every pack" : `~1 in ${n < 10 ? n.toFixed(1).replace(/\.0$/, "") : fmt(Math.round(n))} packs`);
+  const thumb = (c) => {
+    const r = rarityOf(c);
+    return `<span class="ph-card${save.owned[c.id] ? "" : " need"}" style="--glow:${esc(r.glow || "#8e9ab0")}" title="${esc(c.name)} · ${esc(r.label)}">
+      ${c.image ? `<img src="${esc(c.image)}" alt="" onerror="this.remove()">` : `<b>${esc(c.name.slice(0, 2))}</b>`}<i>${esc(r.symbol)}</i></span>`;
+  };
+  const packKey = (pack, i) => String(pack.id || "i" + i);
+
   function packHTML(pack, i) {
+    const hits = chaseCards(pack);
     return `<div class="pick">
-      <button class="pack" data-pack="${i}" ${packAttrs(pack)} aria-label="Open a ${esc(pack.name)} pack">${packFace(pack, i)}</button>
+      <button class="pack" data-pack="${i}" ${packAttrs(pack)} aria-label="See the ${esc(pack.name)} pack">${packFace(pack, i)}</button>
       <p class="about">${pack.showName === false ? `<b class="pack-name">${esc(pack.name)}</b><br>` : ""}${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || "")}</p>
-      ${CO ? `<p class="pack-price">${priceOf(pack) ? coinTag(priceOf(pack)) + " a pack" : '<b class="free">Free</b>'} <span class="ev">· avg. value back ${fmt(packValue(pack))}</span></p>` : ""}
-      <button type="button" class="mini-btn" data-box="${i}">Open a box of 10${CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>`;
+      ${hits.length ? `<div class="pick-hits"><span>Best hits</span><div>${hits.map(thumb).join("")}</div></div>` : ""}
+      ${CO ? `<p class="pack-price">${priceOf(pack) ? coinTag(priceOf(pack)) + " a pack" : '<b class="free">Free</b>'}</p>` : ""}
+      <button type="button" class="mini-btn" data-see="${i}">See pack</button></div>`;
   }
 
   // What the Space key does right now (changes with each screen)
@@ -520,13 +546,74 @@
       <div class="packs">${allPacks().map(packHTML).join("")}</div>
       ${pityOn() ? `<p class="pity">Bad-luck protection: ${esc(RARITIES[norm(PITY.rarity)].label)} or better guaranteed within <b>${pityLeft()}</b> pack${pityLeft() === 1 ? "" : "s"}</p>` : ""}
       <p class="hint small"><a href="#build">Build another pack →</a></p></div>`;
-    document.querySelectorAll("#stage .pack").forEach((el) => { el.onclick = () => choose(el); });
-    document.querySelectorAll("#stage [data-box]").forEach((b) => { b.onclick = () => openBox(allPacks()[+b.dataset.box]); });
-    spaceAction = () => {
-      const packs = allPacks(), i = Math.max(0, packs.indexOf(lastPack));
-      const el = document.querySelector(`#stage .pack[data-pack="${i}"]`);
-      if (el) choose(el);
-    };
+    document.querySelectorAll("#stage .pack").forEach((el) => { el.onclick = () => showPackPage(+el.dataset.pack); });
+    document.querySelectorAll("#stage [data-see]").forEach((b) => { b.onclick = () => showPackPage(+b.dataset.see); });
+    spaceAction = () => showPackPage(Math.max(0, allPacks().indexOf(lastPack)));
+  }
+
+  // =================== A pack's own page ===================
+  function showPackPage(i, push = true) {
+    const pack = allPacks()[i];
+    if (!pack) { showPack(); return; }
+    lastPack = pack;
+    if (push && location.hash !== "#pack-" + packKey(pack, i)) history.pushState(null, "", location.pathname + location.search + "#pack-" + packKey(pack, i));
+    const pool = poolFor(pack), have = pool.filter((c) => save.owned[c.id]).length;
+    const chase = chaseCards(pack, 6);
+    const mine = save.hits.filter((h) => h.pack === pack.name).map((h) => byId(h.id)).filter(Boolean)
+      .sort((a, b) => rank(b.rarity) - rank(a.rarity)).slice(0, 12);
+    const has = new Set(pool.map((c) => rank(c.rarity)));
+    const odds = RARITY_KEYS.slice(1).map((k) => {
+      const r = rank(k);
+      let none = 1;
+      for (const slot of pack.slots) {
+        const opts = RARITY_KEYS.slice(Math.max(0, rank(slot.min)));
+        const total = opts.reduce((t, x) => t + weightOf(x, pack.luck || 1), 0);
+        none *= 1 - opts.filter((x) => resolveRank(rank(x), slot.min, has) >= r).reduce((t, x) => t + weightOf(x, pack.luck || 1), 0) / total;
+      }
+      return [RARITIES[k], 1 - none];
+    });
+    const pct = (p) => (p >= .995 ? "100%" : p < .001 ? "<0.1%" : p < .1 ? (p * 100).toFixed(1) + "%" : Math.round(p * 100) + "%");
+    const price = priceOf(pack);
+    $("stage").innerHTML = `<div class="pp">
+      <div class="pp-nav"><button type="button" class="btn small alt" id="ppBack">← All packs</button></div>
+      <div class="pp-top">
+        <div class="pp-packcol"><div class="pick"><button class="pack" data-pack="${i}" ${packAttrs(pack)} aria-label="Open a ${esc(pack.name)} pack">${packFace(pack, i)}</button></div>
+          <p class="hint small">Tap the pack to open it</p></div>
+        <div class="pp-info">
+          <h2>${esc(pack.name)}</h2>
+          <p class="muted">${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || `${pack.slots.length} cards`)}</p>
+          ${CO ? `<p class="pp-price">${price ? coinTag(price) + " a pack" : '<b class="free">Free</b>'} <span class="ev">· avg. value back ${fmt(packValue(pack))}</span></p>` : ""}
+          <div class="actions pp-acts"><button type="button" class="btn" id="ppOpen">Open pack${CO && price ? " · " + coinTag(price) : ""}</button>
+            <button type="button" class="btn alt" id="ppBox">Box of 10${CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
+          <div class="pp-odds"><b>Chance per pack</b>${odds.map(([r, p]) => `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(p ? 2 : 0, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("")}</div>
+          <div class="pp-have"><span>You have <b>${have}</b> of <b>${pool.length}</b> cards from this pack</span><span class="lvbar wide"><i style="width:${pool.length ? (have / pool.length) * 100 : 0}%"></i></span></div>
+          ${pityOn() ? `<p class="pity left">Bad-luck protection: ${esc(RARITIES[norm(PITY.rarity)].label)} or better within <b>${pityLeft()}</b> pack${pityLeft() === 1 ? "" : "s"}</p>` : ""}
+        </div>
+      </div>
+      <section class="pp-sec"><div class="pp-h"><h3>Chase cards</h3><p class="muted">The rarest cards in this pack</p></div>
+        <div class="pp-chase">${chase.map((c) => `<div class="chase${save.owned[c.id] ? " got" : ""}"><div class="mini${rarityOf(c).shine ? " shine" : ""}" data-id="${esc(c.id)}">${cardHTML(c)}${badge(rarityOf(c))}</div>
+          <small>${perText(packsPerCard(pack, c))}</small>${save.owned[c.id] ? '<em class="gotit">✓ You have it</em>' : ""}</div>`).join("")}</div></section>
+      <section class="pp-sec"><div class="pp-h"><h3>Your best pulls from this pack</h3></div>
+        ${mine.length ? `<div class="hit-grid">${mine.map((c) => hitHTML(c)).join("")}</div>`
+          : `<p class="muted">No ${esc(RARITIES[RARITY_KEYS[HIT_RANK]].label)} or better pulls from this pack yet. Open one!</p>`}</section>
+      <section class="pp-sec"><div class="pp-h"><h3>Every card in this pack <span class="muted">(${pool.length})</span></h3></div>
+        <div class="grid pp-grid">${pool.slice().sort((a, b) => rank(b.rarity) - rank(a.rarity)).map((c) => {
+          const n = save.owned[c.id] || 0;
+          return `<div class="mini${n ? "" : " missing"}${rarityOf(c).shine ? " shine" : ""}"${n ? ` data-id="${esc(c.id)}"` : ""}>${n > 1 ? `<span class="count">×${n}</span>` : ""}${cardHTML(c, !n)}</div>`;
+        }).join("")}</div></section>
+    </div>`;
+    const packBtn = $("stage").querySelector(".pp .pack");
+    const open = () => choose(packBtn);
+    packBtn.onclick = open; $("ppOpen").onclick = open;
+    $("ppBox").onclick = () => openBox(pack);
+    $("ppBack").onclick = () => { history.pushState(null, "", location.pathname + location.search); showPack(); scrollTo({ top: 0, behavior: "smooth" }); };
+    spaceAction = open;
+    $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function showPackByKey(key) {
+    const i = allPacks().findIndex((p, j) => packKey(p, j) === key);
+    if (i < 0) { showPack(); return; }
+    showPackPage(i, false);
   }
 
   // The 3-step guide shown before there's anything to open
@@ -729,7 +816,8 @@
       }).join("")}</div>
       <div class="actions" id="resultActions"${animate ? " hidden" : ""}>
         ${lastPack ? `<button class="btn" id="again">Open another ${esc(lastPack.name)}${CO ? " · " + coinTag(priceOf(lastPack)) : ""}</button>` : ""}
-        <button class="btn alt" id="choose">Choose a different pack</button>
+        <button class="btn alt" id="choose">Back to pack</button>
+        <button class="btn alt" id="allPacks">All packs</button>
         <button class="btn alt" id="copyPull">Copy pull</button>
         ${CO ? `<button class="btn alt" id="sellAll">Sell all ${coinTag(pulls.reduce((t, c) => t + sellValue(c), 0))}</button>` : ""}</div></div>`;
     const slots = [...document.querySelectorAll("#stage .slot")];
@@ -760,7 +848,8 @@
     renderBinder();
     const again = $("again");
     if (again) { again.onclick = () => window.CardGame.openNow(lastPack); again.focus({ preventScroll: true }); }
-    $("choose").onclick = showPack;
+    $("choose").onclick = () => { const i = allPacks().indexOf(lastPack); if (i >= 0) showPackPage(i, false); else showPack(); };
+    $("allPacks").onclick = () => { history.pushState(null, "", location.pathname + location.search); showPack(); };
     $("copyPull").onclick = async () => {
       const best = [...pulls].sort((a, b) => rank(b.rarity) - rank(a.rarity));
       const text = `I opened a ${lastPack ? lastPack.name : ""} pack in ${SET.name} and pulled:\n`
@@ -974,7 +1063,7 @@
   }
   document.addEventListener("click", (e) => {
     if (e.target.closest("button, a, dialog")) return;
-    const el = e.target.closest("#grid [data-id], #hits [data-id], .hit-grid [data-id], #stage .slot.open[data-id], #martView .mini[data-id], #shopGrid .mini[data-id]");
+    const el = e.target.closest("#grid [data-id], #hits [data-id], .hit-grid [data-id], #stage .slot.open[data-id], #martView .mini[data-id], #shopGrid .mini[data-id], #stage .pp .mini[data-id]");
     if (el) inspect(el.dataset.id);
   });
   document.addEventListener("keydown", (e) => {
@@ -1036,7 +1125,7 @@
     },
     priceOf, boxPrice, get coinsOn() { return !!CO; },
     packValue,
-    on, emit, rollPack, spend, earn, store, toast, fmt, coinTag, sellValue, buyPrice, buyCard, inspect, packValue, celebrate, renderBinder,
+    showPackByKey, on, emit, rollPack, spend, earn, store, toast, fmt, coinTag, sellValue, buyPrice, buyCard, inspect, packValue, celebrate, renderBinder,
     rarityOf, get save() { return save; }, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
   };
 
