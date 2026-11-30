@@ -97,6 +97,8 @@ If there are no packs yet, the site starts in the workshop.
   - **Chase cards:** the rarest cards in the pack, with about how many packs it takes to pull each one
   - **Your best pulls from this pack**
   - **Every card in this pack**, with the ones you're missing greyed out
+- **Booster box opening:** **Box of 10** plays its own show. The box drops in and shakes, glowing harder the better your best card is. Then the lid blasts off, all 10 packs fly out, and each one flips to show its best card, with the rarest saved for last. Tap or press Space to skip. **Instant** speed skips the show.
+- **Sets:** the Collection tab has a set for every pack, showing how many of its cards you have. Tap a set to see only that pack's cards, or tap **Open this pack**.
 - **Links and Back:** each pack page has its own link (`#pack-...`) you can bookmark or share. The browser's Back button returns to all packs.
 - **Reveal style:** **One by one** shows a stack you tap through, rarest card last. **All at once** lays every card out face down and flips them in a row. The site remembers your choice.
 - **Space bar:** opens a pack, reveals the next card, or opens another of the same pack.

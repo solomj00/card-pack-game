@@ -887,13 +887,86 @@
   function openBox(packDef, n = 10) {
     if (!packDef || !spend(boxPrice(packDef, n))) return;
     lastPack = packDef;
-    const all = [], fresh = new Set();
+    const all = [], fresh = new Set(), byPack = [];
     for (let i = 0; i < n; i++) {
       const { pulls, isNew } = rollPack(packDef);
+      byPack.push(pulls);
       pulls.forEach((c, j) => { all.push(c); if (isNew[j]) fresh.add(c.id); });
     }
     store(); renderBinder();
     emit("box", { n, cards: all });
+    if ($("boxDlg").open) $("boxDlg").close();
+    boxFx(packDef, byPack, fresh).then(() => boxResults(packDef, n, all, fresh));
+  }
+
+  // =================== The box-opening show ===================
+  async function boxFx(packDef, byPack, fresh) {
+    if (speed === "instant" || calm) return;
+    const bestOf = (p) => p.slice().sort((a, b) => rank(b.rarity) - rank(a.rarity))[0];
+    const bests = byPack.map(bestOf);
+    const top = bests.slice().sort((a, b) => rank(b.rarity) - rank(a.rarity))[0];
+    const tr = rarityOf(top), heat = Math.min(4, tr.hype || 0);
+    const fx = document.createElement("div");
+    fx.className = "bx"; fx.id = "boxFx";
+    fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", "Opening a booster box");
+    fx.style.cssText = `--pack:${packDef.color || "#ffc929"};--pack2:${packDef.color2 || packDef.color || "#ffc929"};--hit:${tr.glow || "#ffffff"};--heat:${heat}`;
+    fx.innerHTML = `<div class="bx-rays" aria-hidden="true"></div>
+      <div class="bx-box"><div class="bx-lid"><span></span></div><div class="bx-front"><b>${esc(packDef.name)}</b><small>Booster box · ${byPack.length} packs</small></div><div class="bx-seam"></div></div>
+      <div class="bx-packs">${bests.map((c, k) => `<div class="bx-pack" style="--k:${k}"><div class="bx-flip">
+        <div class="bx-pf"><i class="bx-crimp"></i><b>${esc(packDef.name)}</b><i class="bx-crimp b"></i></div>
+        <div class="bx-pb${rank(c.rarity) >= HIT_RANK ? " hit" : ""}" style="--glow:${esc(rarityOf(c).glow || "#8e9ab0")}"><div class="mini">${cardHTML(c)}</div>${badge(rarityOf(c))}${fresh.has(c.id) ? '<em class="bx-new">New!</em>' : ""}</div>
+      </div></div>`).join("")}</div>
+      <div class="bx-foot"><button type="button" class="btn" id="bxGo" hidden>See all cards</button><p class="bx-skip">Tap anywhere to skip</p></div>`;
+    document.body.appendChild(fx);
+    document.body.classList.add("bx-lock");
+    let skip = false, wake = null;
+    const nap = (ms) => skip ? Promise.resolve() : new Promise((r) => { wake = r; setTimeout(r, speed === "fast" ? ms * .4 : ms); });
+    let finished = false, leave;
+    const left = new Promise((r) => { leave = r; });
+    const exit = () => { fx.classList.add("bye"); document.body.classList.remove("bx-lock"); setTimeout(() => fx.remove(), 250); removeEventListener("keydown", key, true); leave(); };
+    const key = (e) => { if (e.key === " " || e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finished ? exit() : (skip = true, wake && wake()); } };
+    addEventListener("keydown", key, true);
+    fx.onclick = () => { if (finished) exit(); else { skip = true; if (wake) wake(); } };
+
+    // 1. The box drops in
+    requestAnimationFrame(() => fx.classList.add("in"));
+    tone(90, .25, .25, "sine", .2);
+    await nap(700);
+    // 2. It shakes; better hits glow and shake harder
+    fx.classList.add("shaking");
+    for (let s = 0; s < 3 && !skip; s++) { sfx.shake(); fx.style.setProperty("--lvl", s + 1); await nap(420); }
+    // 3. The lid blasts off and the packs fly out
+    fx.classList.remove("shaking"); fx.classList.add("burst");
+    sfx.tear(); tone(180, 0, .5, "sawtooth", .06);
+    const box = fx.querySelector(".bx-box").getBoundingClientRect(), bx = box.left + box.width / 2, by = box.top + box.height / 2;
+    fx.querySelectorAll(".bx-pack").forEach((p) => {
+      const r = p.getBoundingClientRect();
+      p.style.setProperty("--fx", `${bx - (r.left + r.width / 2)}px`);
+      p.style.setProperty("--fy", `${by - (r.top + r.height / 2)}px`);
+      p.style.setProperty("--fr", `${Math.round(Math.random() * 60 - 30)}deg`);
+    });
+    fx.classList.add("out");
+    await nap(1000);
+    // 4. Flip every pack to show its best card, saving the best for last
+    const order = bests.map((c, k) => k).sort((a, b) => rank(bests[a].rarity) - rank(bests[b].rarity));
+    const packs = fx.querySelectorAll(".bx-pack");
+    for (const k of order) {
+      const c = bests[k], last = k === order[order.length - 1];
+      if (last && !skip && heat >= 2) { fx.classList.add("tease"); sfx.charge(); await nap(800); fx.classList.remove("tease"); }
+      packs[k].classList.add("flip");
+      if (!skip) { sfx.flip(); if (rank(c.rarity) >= HIT_RANK) tone(660 + rank(c.rarity) * 120, .05, .2, "sine", .1); }
+      await nap(last ? 300 : 170);
+    }
+    if (skip) packs.forEach((p) => p.classList.add("flip"));
+    fx.classList.add("done");
+    celebrate(tr);
+    finished = true;
+    const go = $("bxGo"); go.hidden = false; go.focus();
+    fx.querySelector(".bx-skip").textContent = "Tap anywhere to see all your cards";
+    return left;
+  }
+
+  function boxResults(packDef, n, all, fresh) {
     const counts = RARITY_KEYS.map((k) => [RARITIES[k], all.filter((c) => c.rarity === k).length]);
     const hits = all.filter((c) => rank(c.rarity) >= HIT_RANK).sort((a, b) => rank(b.rarity) - rank(a.rarity));
     const top = hits[0] ? rarityOf(hits[0]) : null;
@@ -914,7 +987,7 @@
       const b = $("boxSell"); b.disabled = true; b.textContent = `Sold for ${fmt(total)} coins`;
       renderBinder();
     };
-    if (top) { sfx.charge(); setTimeout(() => celebrate(top), 300); }
+    if (top && (speed === "instant" || calm)) { sfx.charge(); setTimeout(() => celebrate(top), 300); }
   }
 
   // =================== Card hits & stats ===================
@@ -960,7 +1033,7 @@
   }
 
   // =================== Binder ===================
-  let filter = "All";
+  let filter = "All", setKey = null;
   function renderBinder() {
     const CARDS = live();
     const found = CARDS.filter((c) => save.owned[c.id]).length;
@@ -976,7 +1049,28 @@
     $("filters").innerHTML = ["All", "Owned", ...types]
       .map((f) => `<button class="chip" aria-pressed="${f === filter}" data-f="${esc(f)}">${esc(f)}</button>`).join("");
 
-    const list = CARDS.filter((c) => filter === "All" || (filter === "Owned" ? save.owned[c.id] : c.type === filter));
+    // One set per pack
+    const packs = allPacks();
+    if (setKey && !packs.some((p, j) => packKey(p, j) === setKey)) setKey = null;
+    const setTile = (p, j) => {
+      const pool = poolFor(p), got = pool.filter((c) => save.owned[c.id]).length, full = pool.length && got === pool.length, key = packKey(p, j);
+      return `<button type="button" class="set-tile${full ? " full" : ""}" data-set="${esc(key)}" aria-pressed="${setKey === key}">
+        <span class="set-pack" style="--pack:${esc(p.color || "#ffc929")};--pack2:${esc(p.color2 || p.color || "#ffc929")}"><i></i><b>${esc(p.name.slice(0, 12))}</b><i class="b"></i></span>
+        <span class="set-info"><b>${esc(p.name)}</b><small>${got} / ${pool.length} cards${full ? " · ✓ Complete" : ""}</small>
+        <span class="lvbar"><i style="width:${pool.length ? (got / pool.length) * 100 : 0}%"></i></span></span></button>`;
+    };
+    const fullSets = packs.filter((p) => { const pool = poolFor(p); return pool.length && pool.every((c) => save.owned[c.id]); }).length;
+    $("sets").innerHTML = packs.length ? `<div class="sets-head"><h3>Sets</h3><span class="muted">${fullSets} of ${packs.length} complete</span></div>
+      <div class="sets-row"><button type="button" class="set-tile all" data-set="" aria-pressed="${!setKey}"><span class="set-pack all"><b>All</b></span>
+        <span class="set-info"><b>All cards</b><small>${found} / ${CARDS.length} cards</small><span class="lvbar"><i style="width:${CARDS.length ? (found / CARDS.length) * 100 : 0}%"></i></span></span></button>
+        ${packs.map(setTile).join("")}</div>` : "";
+    const setIdx = setKey ? packs.findIndex((p, j) => packKey(p, j) === setKey) : -1;
+    const setPool = setIdx >= 0 ? new Set(poolFor(packs[setIdx]).map((c) => c.id)) : null;
+    $("setBar").innerHTML = setIdx >= 0 ? `<div class="set-bar"><div><b>${esc(packs[setIdx].name)} set</b>
+      <span class="muted">${[...setPool].filter((id) => save.owned[id]).length} of ${setPool.size} found</span></div>
+      <button type="button" class="btn small" data-openset="${setIdx}">Open this pack</button></div>` : "";
+    const list = CARDS.filter((c) => (!setPool || setPool.has(c.id)) && (filter === "All" || (filter === "Owned" ? save.owned[c.id] : c.type === filter)))
+      .sort((a, b) => setPool ? rank(b.rarity) - rank(a.rarity) : 0);
     $("grid").innerHTML = list.map((c) => {
       const n = save.owned[c.id] || 0;
       return `<div class="mini${n ? "" : " missing"}${rarityOf(c).shine ? " shine" : ""}"${n ? ` data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="Look at ${esc(c.name)}"` : ""}>
@@ -992,6 +1086,12 @@
     renderHero();
     renderWallet();
   }
+  $("sets").onclick = (e) => { const b = e.target.closest("[data-set]"); if (b) { setKey = b.dataset.set || null; renderBinder(); } };
+  $("setBar").onclick = (e) => {
+    const b = e.target.closest("[data-openset]"); if (!b) return;
+    if (window.CardGame.go) window.CardGame.go("play");
+    showPackPage(+b.dataset.openset);
+  };
   $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; renderBinder(); } };
 
   let sellArmed = false;
