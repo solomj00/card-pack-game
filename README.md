@@ -13,6 +13,7 @@ Double-click `index.html`. It opens in your web browser, and you don't need to i
 | `builder.js` | The Build-a-pack workshop. |
 | `maker.js` | The Make-cards tab. |
 | `mart.js` | The trading mart: trader stalls, trade-up machine and trades with friends. |
+| `games.js` | Mini games: the Wheel Wall. |
 | `extras.js` | Levels, quests, streaks, achievements, card shop and auto-open. |
 | `index.html` | The page itself. |
 
@@ -106,6 +107,16 @@ If there are no packs yet, the site starts in the workshop.
 - **Card hits:** your Rare-and-better pulls, newest first, under the pack area.
 - **View stats:** packs opened, cards pulled, and your pull rate for each rarity.
 - **Collection:** your binder, on its own tab.
+
+
+## Mini games: Wheel Wall
+The **Mini games** tab has a wall of 8 prize wheels. Spin any one, or press **Spin the whole wall** to spin them all at once.
+- **Lucky wheel:** free once an hour.
+- **Bronze, Silver, Gold and Diamond:** coin wheels with bigger prices and bigger jackpots, up to 100,000.
+- **Card wheel** and **Hit wheel:** win a random card of the rarity you land on. The Hit wheel gives epic or better.
+- **Mystery:** a mix of coins and cards.
+
+To change the prices or prizes, edit `WALL` at the top of `games.js`.
 
 ## Coins
 Packs cost coins. New players start with 500.

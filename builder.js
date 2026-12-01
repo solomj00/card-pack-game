@@ -322,13 +322,15 @@
     $("maker").hidden = view !== "make";
     $("playView").hidden = !play;
     $("binder").hidden = view !== "collection";
+    $("gamesView").hidden = view !== "games";
     document.body.dataset.view = view;
-    [["tabPlay", "play"], ["tabMake", "make"], ["tabBuild", "build"], ["tabShop", "shop"], ["tabMart", "mart"], ["tabRewards", "rewards"], ["tabCollection", "collection"]]
+    [["tabPlay", "play"], ["tabMake", "make"], ["tabBuild", "build"], ["tabShop", "shop"], ["tabMart", "mart"], ["tabGames", "games"], ["tabRewards", "rewards"], ["tabCollection", "collection"]]
       .forEach(([id, v]) => $(id).setAttribute("aria-current", v === view ? "page" : "false"));
     if (view === "build") { paintControls(); paintMine(); }
     if (view === "make" && window.CardMaker) window.CardMaker.paint();
     if ((view === "shop" || view === "rewards") && window.CardExtras) window.CardExtras.paint(view);
     if (view === "mart" && window.CardMart) window.CardMart.paint();
+    if (view === "games" && window.CardGames) window.CardGames.paint();
     if (play && render && !document.querySelector("#stage .chosen, #stage .table, #stage .results")) G.showPicker();
     if (play && location.hash && !location.hash.startsWith("#pack-")) history.replaceState(null, "", location.pathname + location.search);
   }
@@ -347,7 +349,7 @@
     if (location.hash.startsWith("#pack-")) { go("play", false); G.showPackByKey(decodeURIComponent(location.hash.slice(6))); return; }
     goHash();
   };
-  const goHash = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart" }[location.hash] || "play");
+  const goHash = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart", "#games": "games" }[location.hash] || "play");
   addEventListener("hashchange", route);
   $("tabPlay").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); go("play"); G.showPicker(); };
   document.querySelector(".logo").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); go("play"); G.showPicker(); };

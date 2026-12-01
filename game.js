@@ -1226,7 +1226,7 @@
     priceOf, boxPrice, get coinsOn() { return !!CO; },
     packValue,
     showPackByKey, on, emit, rollPack, spend, earn, store, toast, fmt, coinTag, sellValue, buyPrice, buyCard, inspect, packValue, celebrate, renderBinder,
-    rarityOf, get save() { return save; }, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
+    rarityOf, tone, sfx, calm, get save() { return save; }, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
   };
 
   renderBinder();

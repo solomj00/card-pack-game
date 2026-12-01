@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -21,6 +21,7 @@
       <a href="#build" id="tabBuild" class="tab" data-short="Build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Build a pack</span></a>
       <a href="#shop" id="tabShop" class="tab" data-short="Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.5 12h-13zM8 8V6a4 4 0 018 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Card shop</span></a>
       <a href="#mart" id="tabMart" class="tab" data-short="Trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Trading mart</span></a>
+      <a href="#games" id="tabGames" class="tab" data-short="Games"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg><span>Mini games</span></a>
       <a href="#rewards" id="tabRewards" class="tab" data-short="Rewards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Rewards</span><em class="tab-badge" id="rewardBadge" hidden></em></a>
       <a href="#collection" id="tabCollection" class="tab" data-short="Cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 5v16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Collection</span></a>
     </nav>
@@ -273,6 +274,14 @@
       </section>
     </section>
 
+    <!-- Mini games: the Wheel Wall -->
+    <section id="gamesView" class="panel games" hidden>
+      <div class="panel-head"><div><h2>Wheel Wall</h2><p>A whole wall of prize wheels. Spin one, or spin them all at once. The Lucky wheel is free every hour.</p></div>
+        <div class="ww-stats" id="wwStats"></div></div>
+      <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="wwAll">Spin the whole wall</button></div>
+      <div class="wall" id="wall"></div>
+    </section>
+
     <!-- Rewards: level, streak, quests, achievements -->
     <section id="rewardsView" class="rewards" hidden>
       <div class="rw-top">
@@ -338,11 +347,12 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=31"></script>
-<script src="game.js?v=31"></script>
-<script src="builder.js?v=31"></script>
-<script src="maker.js?v=31"></script>
-<script src="extras.js?v=31"></script>
-<script src="mart.js?v=31"></script>
+<script src="cards.js?v=32"></script>
+<script src="game.js?v=32"></script>
+<script src="builder.js?v=32"></script>
+<script src="maker.js?v=32"></script>
+<script src="extras.js?v=32"></script>
+<script src="mart.js?v=32"></script>
+<script src="games.js?v=32"></script>
 </body>
 </html>
