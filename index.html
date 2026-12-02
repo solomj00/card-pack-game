@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -299,10 +299,19 @@
       <div class="binder-head">
         <div><h2>Collection</h2><p class="muted" id="binderSub"></p></div>
         <div class="filters" id="filters"></div>
+        <button type="button" class="btn small" id="sellMode" hidden>Sell cards</button>
       </div>
       <div id="sets" class="sets"></div>
       <div id="setBar"></div>
       <div class="grid" id="grid"></div>
+      <div class="sell-bar" id="sellBar" hidden>
+        <div class="sell-sum" id="sellSum" aria-live="polite"></div>
+        <label class="sell-keep"><input type="checkbox" id="sellKeep" checked> Keep one of each</label>
+        <div class="sell-acts"><button type="button" class="btn small alt" id="sellAllDupes">Pick all duplicates</button>
+          <button type="button" class="btn small alt" id="sellClear">Clear</button>
+          <button type="button" class="btn small" id="sellGo" disabled>Sell</button>
+          <button type="button" class="btn small alt" id="sellDone">Done</button></div>
+      </div>
       <div class="actions"><button class="btn" id="sellDupes" hidden>Sell duplicates</button><button class="btn alt" id="reset">Reset collection</button></div>
     </section>
   </div>
@@ -347,12 +356,12 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=32"></script>
-<script src="game.js?v=32"></script>
-<script src="builder.js?v=32"></script>
-<script src="maker.js?v=32"></script>
-<script src="extras.js?v=32"></script>
-<script src="mart.js?v=32"></script>
-<script src="games.js?v=32"></script>
+<script src="cards.js?v=33"></script>
+<script src="game.js?v=33"></script>
+<script src="builder.js?v=33"></script>
+<script src="maker.js?v=33"></script>
+<script src="extras.js?v=33"></script>
+<script src="mart.js?v=33"></script>
+<script src="games.js?v=33"></script>
 </body>
 </html>

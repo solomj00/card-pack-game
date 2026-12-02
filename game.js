@@ -1073,8 +1073,10 @@
       .sort((a, b) => setPool ? rank(b.rarity) - rank(a.rarity) : 0);
     $("grid").innerHTML = list.map((c) => {
       const n = save.owned[c.id] || 0;
-      return `<div class="mini${n ? "" : " missing"}${rarityOf(c).shine ? " shine" : ""}"${n ? ` data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="Look at ${esc(c.name)}"` : ""}>
-        ${n > 1 ? `<span class="count">×${n}</span>` : ""}${cardHTML(c, !n)}</div>`;
+      const k = selling ? basket[c.id] || 0 : 0;
+      return `<div class="mini${n ? "" : " missing"}${rarityOf(c).shine ? " shine" : ""}${k ? " picked" : ""}"${n ? ` data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="${selling ? `Pick ${esc(c.name)} to sell` : `Look at ${esc(c.name)}`}"` : ""}>
+        ${n > 1 ? `<span class="count">×${n}</span>` : ""}${cardHTML(c, !n)}
+        ${selling && n ? `<span class="sell-tag">${k ? `Selling ${k}${n > 1 ? ` of ${n}` : ""}<button type="button" class="sell-minus" data-minus="${esc(c.id)}" aria-label="Sell one fewer">−</button>` : `+ ${coinTag(sellValue(c))}`}</span>` : ""}</div>`;
     }).join("") || "<p>No cards here yet.</p>";
     const sb = $("sellDupes");
     if (CO) {
@@ -1082,10 +1084,71 @@
       sb.hidden = false; sb.disabled = !v;
       sb.innerHTML = v ? `Sell duplicates for ${coinTag(v)}` : "No duplicates to sell";
     } else sb.hidden = true;
+    paintSellBar();
     renderHits();
     renderHero();
     renderWallet();
   }
+
+  // =================== Sell mode in the collection ===================
+  let selling = false, keepOne = true;
+  const basket = {};
+  const maxSell = (id) => Math.max(0, (save.owned[id] || 0) - (keepOne ? 1 : 0));
+  const basketCount = () => Object.values(basket).reduce((t, n) => t + n, 0);
+  const basketValue = () => Object.entries(basket).reduce((t, [id, n]) => t + (byId(id) ? sellValue(byId(id)) * n : 0), 0);
+  function paintSellBar() {
+    const m = $("sellMode"); if (!m) return;
+    m.hidden = !CO;
+    m.textContent = selling ? "Done selling" : "Sell cards";
+    m.classList.toggle("alt", selling);
+    $("binder").classList.toggle("selling", selling);
+    const bar = $("sellBar"); bar.hidden = !selling;
+    if (!selling) return;
+    for (const id in basket) { basket[id] = Math.min(basket[id], maxSell(id)); if (!basket[id]) delete basket[id]; }
+    const n = basketCount(), v = basketValue();
+    $("sellSum").innerHTML = n ? `<b>${n}</b> card${n === 1 ? "" : "s"} picked · ${coinTag(v)}` : "Tap cards to pick them";
+    $("sellGo").disabled = !n;
+    $("sellGo").innerHTML = n ? `Sell ${n} for ${coinTag(v)}` : "Sell";
+    $("sellKeep").checked = keepOne;
+  }
+  function setSelling(on) {
+    selling = on;
+    for (const id in basket) delete basket[id];
+    renderBinder();
+  }
+  $("sellMode").onclick = () => setSelling(!selling);
+  $("sellDone").onclick = () => setSelling(false);
+  $("sellClear").onclick = () => { for (const id in basket) delete basket[id]; renderBinder(); };
+  $("sellKeep").onchange = (e) => { keepOne = e.target.checked; renderBinder(); };
+  $("sellAllDupes").onclick = () => {
+    live().forEach((c) => { const n = (save.owned[c.id] || 0) - 1; if (n > 0) basket[c.id] = n; });
+    if (!basketCount()) toast("You don't have any duplicates.");
+    renderBinder();
+  };
+  $("sellGo").onclick = () => {
+    let n = 0, total = 0;
+    for (const [id, k] of Object.entries(basket)) {
+      const c = byId(id); if (!c) continue;
+      for (let i = 0; i < k; i++) { const v = sellOne(c); if (!v && !save.owned[id]) break; total += v; n++; }
+      delete basket[id];
+    }
+    store(); renderBinder();
+    if (n) { toast(`Sold ${n} card${n === 1 ? "" : "s"} for ${fmt(total)} coins.`); sfx.flip(); }
+  };
+  // In sell mode, tapping a card picks one more copy to sell
+  $("grid").addEventListener("click", (e) => {
+    if (!selling) return;
+    e.stopPropagation();
+    const minus = e.target.closest("[data-minus]");
+    if (minus) { const id = minus.dataset.minus; basket[id] = (basket[id] || 0) - 1; if (basket[id] <= 0) delete basket[id]; renderBinder(); return; }
+    const el = e.target.closest(".mini[data-id]"); if (!el) return;
+    const id = el.dataset.id, max = maxSell(id);
+    if (!max) { toast(keepOne ? "That's your last copy. Turn off “Keep one of each” to sell it." : "You don't have any of that card."); return; }
+    if ((basket[id] || 0) >= max) { toast(`You picked all ${max} spare cop${max === 1 ? "y" : "ies"}. Tap − to pick fewer.`); return; }
+    basket[id] = (basket[id] || 0) + 1;
+    renderBinder();
+  }, true);
+  $("grid").addEventListener("keydown", (e) => { if (selling && (e.key === "Enter" || e.key === " ") && e.target.closest(".mini[data-id]")) { e.preventDefault(); e.stopPropagation(); e.target.click(); } }, true);
   $("sets").onclick = (e) => { const b = e.target.closest("[data-set]"); if (b) { setKey = b.dataset.set || null; renderBinder(); } };
   $("setBar").onclick = (e) => {
     const b = e.target.closest("[data-openset]"); if (!b) return;

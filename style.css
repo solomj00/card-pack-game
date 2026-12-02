@@ -1136,3 +1136,29 @@ body.bx-lock { overflow: hidden; }
   .ww-btn { font-size: 12px; padding: 6px 4px; }
   .ww-coins { font-size: 16px; }
 }
+
+/* =====================  Sell mode in the collection  ===================== */
+#sellMode { align-self: center; white-space: nowrap; }
+.binder.selling .grid .mini[data-id] { cursor: pointer; }
+.binder.selling .grid .mini:not([data-id]) { opacity: .25; }
+.binder.selling .grid .mini.picked { outline: 3px solid #ffcf33; outline-offset: 2px; border-radius: 10px; }
+.sell-tag { position: absolute; left: 50%; bottom: 6px; translate: -50%; z-index: 4; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(10, 14, 24, .9); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
+.mini.picked .sell-tag { background: #ffcf33; color: #2a1e00; }
+.sell-minus { pointer-events: auto; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.25); color: inherit; font: 800 15px/1 var(--body-font); cursor: pointer; }
+.sell-bar { position: sticky; bottom: 12px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; padding: 12px 16px;
+  border-radius: 16px; background: rgba(18, 23, 38, .96); border: 1px solid rgba(255, 207, 51, .45); box-shadow: 0 12px 30px rgba(0,0,0,.5); backdrop-filter: blur(8px); }
+.sell-sum { font-size: 15px; flex: 1 1 180px; }
+.sell-sum b { color: #ffe38a; }
+.sell-keep { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.sell-keep input { width: 18px; height: 18px; accent-color: var(--accent); }
+.sell-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 860px) { .sell-bar { bottom: calc(74px + env(safe-area-inset-bottom)); } }
+@media (max-width: 520px) { .sell-acts .btn { flex: 1 1 auto; } .sell-tag { font-size: 10px; padding: 2px 6px; } }
+@media (max-width: 520px) {
+  .sell-bar { gap: 8px 10px; padding: 10px 12px; }
+  .sell-sum { flex: 1 1 auto; font-size: 14px; }
+  .sell-keep { font-size: 13px; }
+  .sell-acts { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .sell-acts .btn { padding: 8px 6px; font-size: 13px; }
+}
