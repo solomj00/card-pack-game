@@ -439,5 +439,5 @@
     readCode();
     setTimeout(() => $("codeIn").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
   }
-  window.CardMart = { paint, openCode };
+  window.CardMart = { paint, openCode, packCard, ensureCard };
 }

@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -26,6 +26,7 @@
       <a href="#collection" id="tabCollection" class="tab" data-short="Cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 5v16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Collection</span></a>
     </nav>
     <div class="side-foot">
+      <a class="me-chip" id="meChip" href="#rewards" aria-label="Your profile"></a>
       <a class="level" id="levelBox" href="#rewards" aria-label="Your level">
         <span class="lv" id="lvNum">Lv 1</span><span class="lvbar"><i id="lvBar"></i></span><small id="lvText">0 / 100 XP</small>
       </a>
@@ -33,7 +34,7 @@
         <div class="bal"><i class="coin coin-lg" aria-hidden="true"></i><b id="coinBal" aria-live="polite">0</b><span>coins</span></div>
         <button class="side-btn free" id="freeCoins">Free coins</button>
       </div>
-      <button class="side-btn" id="sound" aria-pressed="true">Sound: on</button>
+      <div class="side-row"><button class="side-btn" id="sound" aria-pressed="true">Sound: on</button><button class="side-btn" id="musicBtn" aria-pressed="false">♪ Music: off</button></div>
     </div>
   </aside>
 
@@ -268,6 +269,7 @@
         </div>
       </section>
 
+      <section class="panel gifts" id="giftPanel"></section>
       <section class="panel">
         <div class="panel-head"><div><h2>Trade history</h2><p>Your last 25 trades.</p></div></div>
         <ol class="trade-log" id="tradeLog"></ol>
@@ -275,15 +277,34 @@
     </section>
 
     <!-- Mini games: the Wheel Wall -->
-    <section id="gamesView" class="panel games" hidden>
+    <section id="gamesView" class="games" hidden>
+      <nav class="game-tabs" id="gameTabs" aria-label="Mini games">
+        <button type="button" class="gtab" data-game="wall" aria-pressed="true">🎡 Wheel Wall</button>
+        <button type="button" class="gtab" data-game="hilo" aria-pressed="false">⬆️ Higher or Lower</button>
+        <button type="button" class="gtab" data-game="memory" aria-pressed="false">🧠 Memory Match</button>
+        <button type="button" class="gtab" data-game="battle" aria-pressed="false">⚔️ Card Battle</button>
+        <button type="button" class="gtab" data-game="scratch" aria-pressed="false">🎟️ Scratch Cards</button>
+      </nav>
+      <section class="panel game-pane" data-pane="wall">
       <div class="panel-head"><div><h2>Wheel Wall</h2><p>A whole wall of prize wheels. Spin one, or spin them all at once. The Lucky wheel is free every hour.</p></div>
         <div class="ww-stats" id="wwStats"></div></div>
       <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="wwAll">Spin the whole wall</button></div>
       <div class="wall" id="wall"></div>
     </section>
+      <section class="panel game-pane" data-pane="hilo" id="hiloPane" hidden></section>
+      <section class="panel game-pane" data-pane="memory" id="memPane" hidden></section>
+      <section class="panel game-pane" data-pane="battle" id="battlePane" hidden></section>
+      <section class="panel game-pane" data-pane="scratch" id="scratchPane" hidden></section>
+    </section>
 
     <!-- Rewards: level, streak, quests, achievements -->
     <section id="rewardsView" class="rewards" hidden>
+      <section class="panel profile" id="profile"></section>
+      <div class="me-grid">
+        <section class="panel"><div class="panel-head"><div><h2>Showcase</h2><p>Your 5 favorite cards. Tap a card, then “Add to showcase”.</p></div></div><div id="showcase"></div></section>
+        <section class="panel"><div class="panel-head"><div><h2>Best pulls ever</h2><p>Your 10 rarest pulls from packs.</p></div></div><ol class="top-pulls" id="topPulls"></ol></section>
+      </div>
+      <section class="panel bank" id="bankPanel"></section>
       <div class="rw-top">
         <div class="panel rw-level" id="rwLevel"></div>
         <div class="panel rw-streak" id="rwStreak"></div>
@@ -299,6 +320,7 @@
       <div class="binder-head">
         <div><h2>Collection</h2><p class="muted" id="binderSub"></p></div>
         <div class="filters" id="filters"></div>
+        <div class="filters view-mode" id="viewMode"></div>
         <button type="button" class="btn small" id="sellMode" hidden>Sell cards</button>
       </div>
       <div id="sets" class="sets"></div>
@@ -319,6 +341,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<dialog class="dlg share-dlg" id="shareDlg" aria-labelledby="shareTitle">
+  <div class="dlg-head"><h2 id="shareTitle">Share your pull</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div id="shareBody"></div>
+</dialog>
 <!-- Prize wheel -->
 <dialog class="dlg wheel-dlg" id="wheelDlg" aria-labelledby="wheelTitle">
   <div class="dlg-head"><h2 id="wheelTitle">Prize wheel</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
@@ -356,12 +382,14 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=33"></script>
-<script src="game.js?v=33"></script>
-<script src="builder.js?v=33"></script>
-<script src="maker.js?v=33"></script>
-<script src="extras.js?v=33"></script>
-<script src="mart.js?v=33"></script>
-<script src="games.js?v=33"></script>
+<script src="cards.js?v=35"></script>
+<script src="game.js?v=35"></script>
+<script src="builder.js?v=35"></script>
+<script src="maker.js?v=35"></script>
+<script src="extras.js?v=35"></script>
+<script src="mart.js?v=35"></script>
+<script src="games.js?v=35"></script>
+<script src="minigames.js?v=35"></script>
+<script src="features.js?v=35"></script>
 </body>
 </html>

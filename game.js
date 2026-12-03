@@ -97,7 +97,28 @@
     fixSlots(myPacks);
     try { localStorage.setItem(SET.saveKey + "-packs", JSON.stringify(myPacks)); } catch (e) {}
   }
-  const allPacks = () => PACK_LIST.concat(myPacks);
+  // A new limited-time pack every day, made from your own cards
+  const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const seeded = (seed) => () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  const SPECIAL_NAMES = ["Midnight Surge", "Golden Hour", "Star Shower", "Lucky Strike", "Neon Rush", "Crystal Storm", "Ember Night", "Tidal Wave", "Thunder Day"];
+  const SPECIAL_COLORS = [["#1b1033", "#ffcf33"], ["#0b2a3a", "#7af6ff"], ["#2b0b2e", "#ff4fd8"], ["#102a12", "#8dff9a"], ["#2e140b", "#ff8a3d"]];
+  let specialCache = null;
+  function specialPack() {
+    const cards = live(); if (cards.length < 4) return null;
+    const day = dayKey(), sig = day + ":" + cards.length;
+    if (specialCache && specialCache.sig === sig) return specialCache.pack;
+    const r = seeded(day * 7 + 13), pool = cards.slice().sort(() => r() - .5).slice(0, Math.min(12, Math.max(4, Math.ceil(cards.length / 2))));
+    const [c1, c2] = SPECIAL_COLORS[Math.floor(r() * SPECIAL_COLORS.length)];
+    const pack = { id: "today-" + day, limited: true, name: SPECIAL_NAMES[Math.floor(r() * SPECIAL_NAMES.length)], color: c1, color2: c2,
+      pattern: "stars", finish: "holo", coverMode: "auto", luck: 2.5, cards: pool.map((c) => c.id),
+      slots: [{ min: "common" }, { min: "common" }, { min: "rare" }, { min: "rare" }, { min: "epic" }],
+      about: "Today only · 2.5× luck · 1 epic or better" };
+    fixSlots([pack]);
+    specialCache = { sig, pack };
+    return pack;
+  }
+  const allPacks = () => { const sp = specialPack(); return PACK_LIST.concat(myPacks, sp ? [sp] : []); };
+  const endOfDay = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime(); };
 
   // Give every card an id (its position in the list)
   CARDS.forEach((card, i) => { card.id = i; card.rarity = norm(card.rarity); });
@@ -165,7 +186,13 @@
     save.rarities = RARITY_KEYS.join();
     try { localStorage.setItem(SET.saveKey, JSON.stringify(save)); } catch (e) {}
   }
-  const store = () => { try { localStorage.setItem(SET.saveKey, JSON.stringify(save)); } catch (e) {} };
+  const store = () => {
+    if (typeof ensure === "function") ensure();
+    if (save.shiny) for (const id in save.shiny) { save.shiny[id] = Math.min(save.shiny[id], save.owned[id] || 0); if (!save.shiny[id]) delete save.shiny[id]; }
+    if (save.grades) for (const id in save.grades) if (!save.owned[id]) delete save.grades[id];
+    if (save.fav) save.fav = save.fav.filter((id) => save.owned[id]);
+    try { localStorage.setItem(SET.saveKey, JSON.stringify(save)); } catch (e) {}
+  };
 
   // ---------- Apply set settings ----------
   document.title = SET.name;
@@ -240,7 +267,15 @@
   function flash() { if (calm) return; const f = document.createElement("div"); f.className = "flash"; document.body.append(f); setTimeout(() => f.remove(), 800); }
 
   // =================== Drawing a card ===================
+  const cardNo = (card) => { const l = live(), i = l.findIndex((c) => String(c.id) === String(card.id)); return i < 0 ? "" : `#${String(i + 1).padStart(3, "0")}/${String(l.length).padStart(3, "0")}`; };
   function cardHTML(card, hidden) {
+    const inner = cardInner(card, hidden);
+    if (hidden) return inner;
+    const g = card.graded ? save.grades[card.id] : 0;
+    return (card.shiny || g) ? inner.replace(/^<div class="card/, `<div class="card${card.shiny ? " is-shiny" : ""}${g ? " is-graded" : ""}`)
+      .replace(/<\/div>\s*$/, `${card.shiny ? '<span class="shiny-tag">✦ Shiny</span>' : ""}${g ? `<span class="grade-tag${g === 10 ? " ten" : ""}">Grade ${g}</span>` : ""}</div>`) : inner;
+  }
+  function cardInner(card, hidden) {
     const [color, picBg] = TYPES[card.type] || ["#e6e0d8", "#f7f4ef"];
     const r = rarityOf(card);
     const initials = card.name.split(" ").map((w) => w[0]).join("").replace(/[^A-Za-z0-9]/g, "").slice(0, 2);
@@ -256,7 +291,7 @@
       <div class="top"><span class="name">${hidden ? "???" : esc(card.name)}</span><span>${esc(card.hp)} HP</span></div>
       <div class="pic">${pic}</div>
       <div class="move"><span>${esc(card.move)}</span><span>${esc(card.damage)}</span></div>
-      <div class="bottom"><span>${esc(card.type)}</span><span title="${r.label}">${r.symbol} ${card.custom ? "Custom" : "#" + String(card.id + 1).padStart(3, "0")}</span></div>
+      <div class="bottom"><span>${esc(card.type)}</span><span title="${r.label}">${r.symbol} ${hidden ? "" : cardNo(card)}</span></div>
     </div>`;
   }
 
@@ -344,9 +379,21 @@
   const boxPrice = (pack, n = 10) => (CO ? Math.round((priceOf(pack) * n * (CO.boxDiscount || 1)) / 5) * 5 : 0);
   const spinHours = () => (CO ? CO.spinEveryHours || CO.freeEveryHours || 4 : 4);
   const freeWait = () => (CO ? Math.max(0, (save.lastFree || 0) + spinHours() * 3600e3 - Date.now()) : 0);
-  const sellValue = (c) => (CO ? (CO.sell || {})[c.rarity] || 0 : 0);
-  const dupes = () => live().filter((c) => (save.owned[c.id] || 0) > 1);
-  const dupeValue = () => dupes().reduce((t, c) => t + (save.owned[c.id] - 1) * sellValue(c), 0);
+  // Market: sell prices drift each day, between 70% and 150%
+  const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const marketMult = (c, day = dayKey()) => .7 + (hash(day + ":" + c.id + ":" + c.name) % 81) / 100;
+  const yesterday = () => dayKey(Date.now() - 864e5);
+  const baseSell = (c) => (CO ? (CO.sell || {})[c.rarity] || 0 : 0);
+  const SHINY_MULT = 5, SHINY_CHANCE = 1 / 40, GOD_CHANCE = 1 / 500;
+  const sellValue = (c) => { const b = baseSell(c); return b ? Math.max(1, Math.round(b * marketMult(c) * (c.shiny ? SHINY_MULT : 1))) : 0; };
+  const marketTrend = (c) => { const a = marketMult(c, yesterday()), b = marketMult(c); return b > a + .02 ? "up" : b < a - .02 ? "down" : "flat"; };
+  const ensure = () => { save.shiny = save.shiny || {}; save.grades = save.grades || {}; save.fav = save.fav || []; save.top = save.top || []; };
+  ensure();
+  const shinyOf = (id) => (ensure(), Math.min(save.shiny[id] || 0, save.owned[id] || 0));
+  // Normal (non-shiny) copies you could sell and still keep one card
+  const spareNormal = (id) => { const n = save.owned[id] || 0, s = shinyOf(id); return Math.max(0, n - s - (s ? 0 : 1)); };
+  const dupes = () => live().filter((c) => spareNormal(c.id) > 0);
+  const dupeValue = () => dupes().reduce((t, c) => t + spareNormal(c.id) * sellValue(c), 0);
 
   function renderWallet() {
     const w = $("wallet");
@@ -462,6 +509,8 @@
   // Sell one copy of a card (used right after opening a pack)
   function sellOne(c) {
     if (!CO || !save.owned[c.id]) return 0;
+    if (c.shiny) { if (!shinyOf(c.id)) return 0; save.shiny[c.id]--; }
+    else if ((save.owned[c.id] || 0) - shinyOf(c.id) <= 0) return 0;   // only shiny copies left: sell those on purpose
     save.owned[c.id]--;
     if (!save.owned[c.id]) delete save.owned[c.id];
     earn(sellValue(c));
@@ -471,7 +520,7 @@
   function sellDupes() {
     const total = dupeValue(), n = dupes().reduce((t, c) => t + save.owned[c.id] - 1, 0);
     if (!total) return;
-    dupes().forEach((c) => { save.owned[c.id] = 1; });
+    dupes().forEach((c) => { save.owned[c.id] -= spareNormal(c.id); });
     earn(total); emit("sell", { n, coins: total }); renderBinder();
     toast(`Sold ${n} duplicate card${n === 1 ? "" : "s"} for ${fmt(total)} coins.`);
   }
@@ -519,7 +568,8 @@
     const hits = chaseCards(pack);
     return `<div class="pick">
       <button class="pack" data-pack="${i}" ${packAttrs(pack)} aria-label="See the ${esc(pack.name)} pack">${packFace(pack, i)}</button>
-      <p class="about">${pack.showName === false ? `<b class="pack-name">${esc(pack.name)}</b><br>` : ""}${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || "")}</p>
+      <p class="about">${pack.limited ? '<span class="lim-tag">Today only</span> ' : ""}${pack.showName === false ? `<b class="pack-name">${esc(pack.name)}</b><br>` : ""}${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || "")}</p>
+      ${pack.limited ? '<p class="lim-clock"></p>' : ""}
       ${hits.length ? `<div class="pick-hits"><span>Best hits</span><div>${hits.map(thumb).join("")}</div></div>` : ""}
       ${CO ? `<p class="pack-price">${priceOf(pack) ? coinTag(priceOf(pack)) + " a pack" : '<b class="free">Free</b>'}</p>` : ""}
       <button type="button" class="mini-btn" data-see="${i}">See pack</button></div>`;
@@ -541,7 +591,12 @@
         <a class="btn" href="#build">Build your first pack</a></div>`;
       return;
     }
+    const sp = specialPack(), bundle = bundlePacks();
     $("stage").innerHTML = `<div class="picker">
+      <div class="deals">
+        ${freePackReady() ? `<button type="button" class="deal free-deal" id="freePackBtn"><b>🎁 Daily free pack</b><span>Open any pack free, once a day</span></button>` : ""}
+        ${bundle.length >= 2 && CO ? `<button type="button" class="deal" id="bundleBtn"><b>Bundle: ${bundle.length} packs</b><span>${bundle.map((p) => esc(p.name)).join(" + ")} · ${coinTag(bundlePrice(bundle))} <s>${fmt(bundle.reduce((t, p) => t + priceOf(p), 0))}</s></span></button>` : ""}
+      </div>
       <p class="hint">${allPacks().length > 1 ? "Choose a pack" : "Tap the pack to open it"}</p>
       <div class="packs">${allPacks().map(packHTML).join("")}</div>
       ${pityOn() ? `<p class="pity">Bad-luck protection: ${esc(RARITIES[norm(PITY.rarity)].label)} or better guaranteed within <b>${pityLeft()}</b> pack${pityLeft() === 1 ? "" : "s"}</p>` : ""}
@@ -549,10 +604,36 @@
     document.querySelectorAll("#stage .pack").forEach((el) => { el.onclick = () => showPackPage(+el.dataset.pack); });
     document.querySelectorAll("#stage [data-see]").forEach((b) => { b.onclick = () => showPackPage(+b.dataset.see); });
     spaceAction = () => showPackPage(Math.max(0, allPacks().indexOf(lastPack)));
+    if ($("freePackBtn")) $("freePackBtn").onclick = () => showPackPage(Math.max(0, allPacks().indexOf(lastPack)), true, true);
+    if ($("bundleBtn")) $("bundleBtn").onclick = () => openBundle(bundle);
+    if (sp) tickLimited();
+  }
+  // Limited pack countdown
+  let limTimer = null;
+  function tickLimited() {
+    clearInterval(limTimer);
+    const paint = () => {
+      const left = endOfDay() - Date.now(), h = Math.floor(left / 3600e3), m = Math.floor((left % 3600e3) / 60e3), s = Math.floor((left % 60e3) / 1e3);
+      document.querySelectorAll(".lim-clock").forEach((el) => { el.textContent = `Leaves in ${h}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`; });
+      if (!document.querySelector(".lim-clock")) clearInterval(limTimer);
+      if (left <= 0) { clearInterval(limTimer); specialCache = null; }
+    };
+    paint(); limTimer = setInterval(paint, 1000);
+  }
+  // Bundle: up to 3 different packs, 15% off
+  const bundlePacks = () => allPacks().filter((p) => !p.limited).slice(0, 3);
+  const bundlePrice = (list) => Math.round(list.reduce((t, p) => t + priceOf(p), 0) * .85 / 5) * 5;
+  function openBundle(list) {
+    if (!spend(bundlePrice(list))) { toast("Not enough coins for the bundle."); return; }
+    const all = [], fresh = new Set(), byPack = [];
+    list.forEach((p) => { const { pulls, isNew } = rollPack(p); byPack.push(pulls); pulls.forEach((c, j) => { all.push(c); if (isNew[j]) fresh.add(c.id); }); });
+    store(); renderBinder(); emit("box", { n: list.length, cards: all });
+    const fake = { name: "Bundle", color: list[0].color, color2: (list[1] || list[0]).color };
+    boxFx(fake, byPack, fresh).then(() => boxResults(fake, list.length, all, fresh));
   }
 
   // =================== A pack's own page ===================
-  function showPackPage(i, push = true) {
+  function showPackPage(i, push = true, free = false) {
     const pack = allPacks()[i];
     if (!pack) { showPack(); return; }
     lastPack = pack;
@@ -577,13 +658,14 @@
     $("stage").innerHTML = `<div class="pp">
       <div class="pp-nav"><button type="button" class="btn small alt" id="ppBack">← All packs</button></div>
       <div class="pp-top">
-        <div class="pp-packcol"><div class="pick"><button class="pack" data-pack="${i}" ${packAttrs(pack)} aria-label="Open a ${esc(pack.name)} pack">${packFace(pack, i)}</button></div>
+        <div class="pp-packcol"><div class="pick"><button class="pack" data-pack="${i}"${free && freePackReady() ? ' data-free="1"' : ""} ${packAttrs(pack)} aria-label="Open a ${esc(pack.name)} pack">${packFace(pack, i)}</button></div>
           <p class="hint small">Tap the pack to open it</p></div>
         <div class="pp-info">
           <h2>${esc(pack.name)}</h2>
           <p class="muted">${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || `${pack.slots.length} cards`)}</p>
           ${CO ? `<p class="pp-price">${price ? coinTag(price) + " a pack" : '<b class="free">Free</b>'} <span class="ev">· avg. value back ${fmt(packValue(pack))}</span></p>` : ""}
-          <div class="actions pp-acts"><button type="button" class="btn" id="ppOpen">Open pack${CO && price ? " · " + coinTag(price) : ""}</button>
+          ${pack.limited ? '<p class="lim-clock"></p>' : ""}
+          <div class="actions pp-acts"><button type="button" class="btn" id="ppOpen">${free && freePackReady() ? "Open free 🎁" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
             <button type="button" class="btn alt" id="ppBox">Box of 10${CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
           <div class="pp-odds"><b>Chance per pack</b>${odds.map(([r, p]) => `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(p ? 2 : 0, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("")}</div>
           <div class="pp-have"><span>You have <b>${have}</b> of <b>${pool.length}</b> cards from this pack</span><span class="lvbar wide"><i style="width:${pool.length ? (have / pool.length) * 100 : 0}%"></i></span></div>
@@ -608,6 +690,7 @@
     $("ppBox").onclick = () => openBox(pack);
     $("ppBack").onclick = () => { history.pushState(null, "", location.pathname + location.search); showPack(); scrollTo({ top: 0, behavior: "smooth" }); };
     spaceAction = open;
+    if (pack.limited) tickLimited();
     $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function showPackByKey(key) {
@@ -624,8 +707,11 @@
   ].map(([t, d, href], i) => `<li class="${i + 1 === now ? "now" : i + 1 < now ? "done" : ""}"><span class="num">${i + 1 < now ? "✓" : i + 1}</span>
       <div><b>${t}</b><p>${d}</p></div></li>`).join("")}</ol>`;
 
+  const freePackReady = () => CO && save.freePackDay !== dayKey();
   async function choose(el) {
-    if (!spend(priceOf(allPacks()[+el.dataset.pack]))) {
+    const freeNow = el.dataset.free === "1" && freePackReady();
+    if (freeNow) { save.freePackDay = dayKey(); store(); emit("freePack", {}); }
+    else if (!spend(priceOf(allPacks()[+el.dataset.pack]))) {
       el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
       return;
     }
@@ -645,7 +731,9 @@
   // Cards come back sorted so the rarest one is revealed last.
   const pityOn = () => typeof PITY !== "undefined" && PITY.packs > 0 && RARITIES[norm(PITY.rarity)];
   const pityLeft = () => (pityOn() ? Math.max(1, PITY.packs - (save.dry || 0)) : 0);
+  const topScore = (x) => { const c = byId(x.id); return c ? rank(c.rarity) * 10 + (x.shiny ? 5 : 0) : -1; };
   function rollPack(packDef) {
+    ensure();
     const pool = poolFor(packDef);
     let slots = packDef.slots;
     const pityRank = pityOn() ? rank(PITY.rarity) : 99;
@@ -653,12 +741,21 @@
     if (pityNow) {   // bad-luck protection: the last slot is upgraded
       slots = slots.map((s, i) => (i === slots.length - 1 && rank(s.min) < pityRank ? { min: norm(PITY.rarity) } : s));
     }
-    const pulls = slots.map((slot) => pull(slot.min, pool, packDef.luck || 1)).filter(Boolean)
-      .sort((a, b) => rank(a.rarity) - rank(b.rarity));
+    // God pack: every card epic or better
+    const god = pool.some((c) => rank(c.rarity) >= HIT_RANK) && Math.random() < GOD_CHANCE * (packDef.godBoost || 1);
+    if (god) slots = slots.map(() => ({ min: RARITY_KEYS[Math.min(RARITY_KEYS.length - 1, HIT_RANK)] }));
+    const pulls = slots.map((slot) => pull(slot.min, pool, god ? 3 : packDef.luck || 1)).filter(Boolean)
+      .sort((a, b) => rank(a.rarity) - rank(b.rarity))
+      .map((c) => (Math.random() < SHINY_CHANCE ? { ...c, shiny: true } : c));
     const seen = {};
     const isNew = pulls.map((c) => { const n = !save.owned[c.id] && !seen[c.id]; seen[c.id] = 1; return n; });
     save.packs++;
     pulls.forEach((c) => {
+      if (c.shiny) save.shiny[c.id] = (save.shiny[c.id] || 0) + 1;
+      if (rank(c.rarity) >= 1 || c.shiny) {   // your best pulls ever
+        save.top.push({ id: c.id, shiny: !!c.shiny, pack: packDef.name, t: Date.now(), god });
+        save.top.sort((a, b) => topScore(b) - topScore(a) || a.t - b.t); save.top.length = Math.min(save.top.length, 10);
+      }
       save.owned[c.id] = (save.owned[c.id] || 0) + 1;
       save.best = Math.max(save.best, rank(c.rarity));
       save.counts[c.rarity] = (save.counts[c.rarity] || 0) + 1;
@@ -666,15 +763,17 @@
     });
     save.hits.length = Math.min(save.hits.length, 60);
     if (pityOn()) save.dry = pulls.some((c) => rank(c.rarity) >= pityRank) ? 0 : (save.dry || 0) + 1;
-    emit("pack", { pulls, isNew, pack: packDef, pity: pityNow });
-    return { pulls, isNew };
+    if (god) save.gods = (save.gods || 0) + 1;
+    emit("pack", { pulls, isNew, pack: packDef, pity: pityNow, god });
+    return { pulls, isNew, god };
   }
 
   async function openPack(packDef, pack) {
     spaceAction = null;
     lastPack = packDef;
-    const { pulls, isNew } = rollPack(packDef);
+    const { pulls, isNew, god } = rollPack(packDef);
     store();
+    if (god) await godBanner();
     if (speed === "instant") {
       const best = pulls.reduce((b, c) => (rank(c.rarity) > rank(b.rarity) ? c : b), pulls[0]);
       sfx.tear(); showSummary(pulls, isNew, false); celebrate(rarityOf(best));
@@ -689,7 +788,15 @@
   }
 
   // Celebrate a card as it flips (shared by both reveal styles)
+  function godBanner() {
+    const el = document.createElement("div");
+    el.className = "god-banner"; el.innerHTML = `<div><small>1 in 500</small><b>GOD PACK</b><span>Every card is ${esc(RARITIES[RARITY_KEYS[HIT_RANK]].label)} or better!</span></div>`;
+    document.body.appendChild(el);
+    sfx.charge(); confetti(260, ["#ffd84a", "#ffffff", "#ff4fd8", "#7af6ff"]); flash();
+    return new Promise((r) => { const end = () => { el.classList.add("bye"); setTimeout(() => { el.remove(); r(); }, 300); }; el.onclick = end; setTimeout(end, calm ? 900 : 2600); });
+  }
   function celebrate(r) {
+    emit("celebrate", r);
     const h = r.hype || 0;
     if (!h) return;
     sfx.hype(h);
@@ -819,6 +926,7 @@
         <button class="btn alt" id="choose">Back to pack</button>
         <button class="btn alt" id="allPacks">All packs</button>
         <button class="btn alt" id="copyPull">Copy pull</button>
+        <button class="btn alt" id="sharePull">Share picture</button>
         ${CO ? `<button class="btn alt" id="sellAll">Sell all ${coinTag(pulls.reduce((t, c) => t + sellValue(c), 0))}</button>` : ""}</div></div>`;
     const slots = [...document.querySelectorAll("#stage .slot")];
     slots.forEach((slot) => {
@@ -850,6 +958,7 @@
     if (again) { again.onclick = () => window.CardGame.openNow(lastPack); again.focus({ preventScroll: true }); }
     $("choose").onclick = () => { const i = allPacks().indexOf(lastPack); if (i >= 0) showPackPage(i, false); else showPack(); };
     $("allPacks").onclick = () => { history.pushState(null, "", location.pathname + location.search); showPack(); };
+    $("sharePull").onclick = () => window.CardFeatures && window.CardFeatures.sharePull(pulls, lastPack ? lastPack.name : "Pack");
     $("copyPull").onclick = async () => {
       const best = [...pulls].sort((a, b) => rank(b.rarity) - rank(a.rarity));
       const text = `I opened a ${lastPack ? lastPack.name : ""} pack in ${SET.name} and pulled:\n`
@@ -1033,8 +1142,9 @@
   }
 
   // =================== Binder ===================
-  let filter = "All", setKey = null;
+  let filter = "All", setKey = null, bookMode = false, bookPage = 0;
   function renderBinder() {
+    ensure();
     const CARDS = live();
     const found = CARDS.filter((c) => save.owned[c.id]).length;
     $("sPacks").textContent = save.packs;
@@ -1050,7 +1160,7 @@
       .map((f) => `<button class="chip" aria-pressed="${f === filter}" data-f="${esc(f)}">${esc(f)}</button>`).join("");
 
     // One set per pack
-    const packs = allPacks();
+    const packs = allPacks().filter((p) => !p.limited);
     if (setKey && !packs.some((p, j) => packKey(p, j) === setKey)) setKey = null;
     const setTile = (p, j) => {
       const pool = poolFor(p), got = pool.filter((c) => save.owned[c.id]).length, full = pool.length && got === pool.length, key = packKey(p, j);
@@ -1071,13 +1181,30 @@
       <button type="button" class="btn small" data-openset="${setIdx}">Open this pack</button></div>` : "";
     const list = CARDS.filter((c) => (!setPool || setPool.has(c.id)) && (filter === "All" || (filter === "Owned" ? save.owned[c.id] : c.type === filter)))
       .sort((a, b) => setPool ? rank(b.rarity) - rank(a.rarity) : 0);
-    $("grid").innerHTML = list.map((c) => {
+    const tiles = list.map((c) => {
       const n = save.owned[c.id] || 0;
-      const k = selling ? basket[c.id] || 0 : 0;
-      return `<div class="mini${n ? "" : " missing"}${rarityOf(c).shine ? " shine" : ""}${k ? " picked" : ""}"${n ? ` data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="${selling ? `Pick ${esc(c.name)} to sell` : `Look at ${esc(c.name)}`}"` : ""}>
-        ${n > 1 ? `<span class="count">×${n}</span>` : ""}${cardHTML(c, !n)}
+      const k = selling ? basket[c.id] || 0 : 0, sh = shinyOf(c.id), fav = save.fav.includes(String(c.id));
+      const shown = n ? { ...c, shiny: sh > 0, graded: !!save.grades[c.id] } : c;
+      return `<div class="mini${n ? "" : " missing"}${rarityOf(c).shine || sh ? " shine" : ""}${k ? " picked" : ""}"${n ? ` data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="${selling ? `Pick ${esc(c.name)} to sell` : `Look at ${esc(c.name)}`}"` : ""}>
+        ${n > 1 ? `<span class="count">×${n}</span>` : ""}${fav ? '<span class="fav-star" title="In your showcase">★</span>' : ""}${cardHTML(shown, !n)}
         ${selling && n ? `<span class="sell-tag">${k ? `Selling ${k}${n > 1 ? ` of ${n}` : ""}<button type="button" class="sell-minus" data-minus="${esc(c.id)}" aria-label="Sell one fewer">−</button>` : `+ ${coinTag(sellValue(c))}`}</span>` : ""}</div>`;
-    }).join("") || "<p>No cards here yet.</p>";
+    });
+    $("viewMode").innerHTML = `<button type="button" class="chip" data-view="grid" aria-pressed="${!bookMode}">Grid</button><button type="button" class="chip" data-view="book" aria-pressed="${bookMode}">Binder</button>`;
+    if (bookMode && tiles.length && !selling) {
+      const per = 9, pages = [];
+      for (let i = 0; i < tiles.length; i += per) pages.push(tiles.slice(i, i + per));
+      const spread = innerWidth > 900 ? 2 : 1, last = Math.max(0, Math.ceil(pages.length / spread) - 1);
+      bookPage = Math.min(bookPage, last);
+      const shown = pages.slice(bookPage * spread, bookPage * spread + spread);
+      $("grid").className = "book";
+      $("grid").innerHTML = `<div class="book-pages">${shown.map((p, j) => `<div class="book-page"><div class="pockets">${p.join("")}${'<div class="pocket-empty"></div>'.repeat(per - p.length)}</div>
+          <span class="pg-no">Page ${bookPage * spread + j + 1} of ${pages.length}</span></div>`).join("")}</div>
+        <div class="book-nav"><button type="button" class="btn small alt" data-pg="-1" ${bookPage ? "" : "disabled"}>← Previous</button>
+          <button type="button" class="btn small alt" data-pg="1" ${bookPage < last ? "" : "disabled"}>Next →</button></div>`;
+    } else {
+      $("grid").className = "grid";
+      $("grid").innerHTML = tiles.join("") || "<p>No cards here yet.</p>";
+    }
     const sb = $("sellDupes");
     if (CO) {
       const v = dupeValue();
@@ -1093,7 +1220,7 @@
   // =================== Sell mode in the collection ===================
   let selling = false, keepOne = true;
   const basket = {};
-  const maxSell = (id) => Math.max(0, (save.owned[id] || 0) - (keepOne ? 1 : 0));
+  const maxSell = (id) => (keepOne ? spareNormal(id) : Math.max(0, (save.owned[id] || 0) - shinyOf(id)));
   const basketCount = () => Object.values(basket).reduce((t, n) => t + n, 0);
   const basketValue = () => Object.entries(basket).reduce((t, [id, n]) => t + (byId(id) ? sellValue(byId(id)) * n : 0), 0);
   function paintSellBar() {
@@ -1155,6 +1282,13 @@
     if (window.CardGame.go) window.CardGame.go("play");
     showPackPage(+b.dataset.openset);
   };
+  $("viewMode").onclick = (e) => { const b = e.target.closest("[data-view]"); if (b) { bookMode = b.dataset.view === "book"; bookPage = 0; renderBinder(); } };
+  $("grid").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pg]"); if (!b) return;
+    bookPage = Math.max(0, bookPage + +b.dataset.pg);
+    $("grid").classList.add(+b.dataset.pg > 0 ? "flip-next" : "flip-prev");
+    setTimeout(() => { renderBinder(); $("grid").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 180);
+  });
   $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; renderBinder(); } };
 
   let sellArmed = false;
@@ -1208,11 +1342,15 @@
   function inspect(id) {
     const c = byId(id); if (!c) return;
     const r = rarityOf(c), n = save.owned[c.id] || 0;
-    $("inspectBody").innerHTML = `<div class="insp-stage"><div class="insp-card${r.shine ? " shine" : ""}" id="inspCard">${cardHTML(c)}</div></div>
+    const show = { ...c, shiny: shinyOf(c.id) > 0, graded: !!save.grades[c.id] };
+    $("inspectBody").innerHTML = `<div class="insp-stage"><div class="insp-card${r.shine || show.shiny ? " shine" : ""}" id="inspCard">${cardHTML(show)}</div></div>
       <div class="insp-info"><h2>${esc(c.name)}</h2>
         <p><span class="rar-chip" style="--glow:${esc(r.glow || "#8e9ab0")}"><i></i>${esc(r.label)}</span> <span class="muted">${esc(c.type)}${c.custom ? " · made by you" : ""}</span></p>
-        <dl><div><dt>You own</dt><dd>${n}</dd></div>${CO ? `<div><dt>Sells for</dt><dd>${coinTag(sellValue(c))}</dd></div><div><dt>Shop price</dt><dd>${coinTag(buyPrice(c))}</dd></div>` : ""}</dl>
-        <div class="actions">${CO && n ? `<button class="btn alt" id="inspSell">Sell one</button>` : ""}<button class="btn alt" data-close>Close</button></div></div>`;
+        <dl><div><dt>You own</dt><dd>${n}${shinyOf(c.id) ? ` <small class="shiny-txt">(${shinyOf(c.id)} shiny)</small>` : ""}</dd></div>${CO ? `<div><dt>Sells for today</dt><dd>${coinTag(sellValue(c))} <span class="trend ${marketTrend(c)}">${{ up: "▲", down: "▼", flat: "▬" }[marketTrend(c)]}</span></dd></div><div><dt>Shop price</dt><dd>${coinTag(buyPrice(c))}</dd></div>` : ""}
+          ${save.grades[c.id] ? `<div><dt>Grade</dt><dd>${save.grades[c.id]} / 10</dd></div>` : ""}</dl>
+        <div id="inspExtra"></div>
+        <div class="actions">${CO && n && (n - shinyOf(c.id)) > 0 ? `<button class="btn alt" id="inspSell">Sell one</button>` : ""}${CO && shinyOf(c.id) ? `<button class="btn alt" id="inspSellShiny">Sell a shiny · ${coinTag(sellValue({ ...c, shiny: true }))}</button>` : ""}<button class="btn alt" data-close>Close</button></div></div>`;
+    emit("inspect", { card: c, owned: n });
     const d = $("inspectDlg"); if (!d.open) d.showModal();
     const card = $("inspCard"), stage = card.parentElement;
     stage.onpointermove = (e) => {
@@ -1222,7 +1360,9 @@
     };
     stage.onpointerleave = () => { card.style.transform = ""; };
     const s = $("inspSell");
-    if (s) s.onclick = () => { sellOne(c); renderBinder(); inspect(c.id); };
+    if (s) s.onclick = () => { sellOne(c); store(); renderBinder(); inspect(c.id); };
+    const ss = $("inspSellShiny");
+    if (ss) ss.onclick = () => { sellOne({ ...c, shiny: true }); store(); renderBinder(); inspect(c.id); };
   }
   document.addEventListener("click", (e) => {
     if (e.target.closest("button, a, dialog")) return;
@@ -1289,7 +1429,7 @@
     priceOf, boxPrice, get coinsOn() { return !!CO; },
     packValue,
     showPackByKey, on, emit, rollPack, spend, earn, store, toast, fmt, coinTag, sellValue, buyPrice, buyCard, inspect, packValue, celebrate, renderBinder,
-    rarityOf, tone, sfx, calm, get save() { return save; }, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
+    rarityOf, tone, sfx, calm, get save() { return save; }, dayKey, seeded, shinyOf, spareNormal, marketMult, marketTrend, baseSell, specialPack, flash, confetti, showPackPage, SHINY_MULT, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
   };
 
   renderBinder();

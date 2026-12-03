@@ -345,6 +345,14 @@
       if (window.CardMart) window.CardMart.openCode(code);
       return;
     }
+    // a gift link: open the Trading mart with that gift
+    if (location.hash.startsWith("#gift=")) {
+      const code = decodeURIComponent(location.hash.slice(6));
+      history.replaceState(null, "", location.pathname + location.search + "#mart");
+      go("mart");
+      if (window.CardFeatures) window.CardFeatures.openGift(code);
+      return;
+    }
     // a pack's own page
     if (location.hash.startsWith("#pack-")) { go("play", false); G.showPackByKey(decodeURIComponent(location.hash.slice(6))); return; }
     goHash();

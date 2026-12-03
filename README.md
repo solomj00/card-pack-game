@@ -13,6 +13,8 @@ Double-click `index.html`. It opens in your web browser, and you don't need to i
 | `builder.js` | The Build-a-pack workshop. |
 | `maker.js` | The Make-cards tab. |
 | `mart.js` | The trading mart: trader stalls, trade-up machine and trades with friends. |
+| `minigames.js` | Higher or Lower, Memory Match, Card Battle, Scratch Cards. |
+| `features.js` | Rarity effects, set rewards, profile, themes, music, showcase, bank, grading, share pictures, gifts. |
 | `games.js` | Mini games: the Wheel Wall. |
 | `extras.js` | Levels, quests, streaks, achievements, card shop and auto-open. |
 | `index.html` | The page itself. |
@@ -118,6 +120,40 @@ The **Mini games** tab has a wall of 8 prize wheels. Spin any one, or press **Sp
 - **Mystery:** a mix of coins and cards.
 
 To change the prices or prizes, edit `WALL` at the top of `games.js`.
+
+
+## More mini games
+The **Mini games** tab has five games:
+- **Wheel Wall:** a wall of 8 prize wheels (see above).
+- **Higher or Lower:** 50 coins to play. Guess whether the next card has more or less HP. Each right guess multiplies your pot by 1.7×, and you can cash out any time.
+- **Memory Match:** find the pairs. Easy has 6 pairs and Hard has 10. Fewer moves earns more stars and coins, for up to 10 paid games a day.
+- **Card Battle:** pick 3 of your cards and fight a rival team using Attack, Power hit or Guard. Rarer cards are stronger. You get coins for up to 10 wins a day.
+- **Scratch Cards:** 200 coins. Scratch 6 spots, and match 3 of the same prize to win it. The top prize is 10,000.
+
+## Packs, cards and collecting
+- **God packs:** about 1 in 500 packs makes every card epic or better.
+- **Shiny cards:** about 1 in 40 cards comes out shiny. Shiny cards sparkle and sell for 5× more, and you have to sell them on purpose.
+- **Rarity effects:** each rarity has its own pull effect. Epic gets sparks, legendary gets lightning, exotic gets rainbow rings, and impossible gets a black hole.
+- **Daily free pack:** open any pack for free once a day.
+- **Today-only pack:** a new limited pack every day, made from your cards. It has 2.5× luck and a countdown.
+- **Bundles:** buy up to 3 different packs at once for 15% off.
+- **Card numbers:** every card shows its number in the set, like #004/020.
+- **Grading:** pay to grade a card from 1 to 10. A graded copy sells for more, up to 10× for a grade 10.
+- **Market prices:** sell prices change every day, from 70% to 150%. The card viewer shows ▲ or ▼.
+- **Set rewards:** finish a pack's set to earn 150 coins for each card in it.
+- **Binder pages:** in Collection, switch between **Grid** and **Binder**. Binder shows 9-pocket pages you can flip through.
+
+## Your profile (Rewards tab)
+- **Name and avatar:** pick a color and an icon, or use one of your card pictures.
+- **Themes:** Midnight, Neon, Ocean, Sunset, Forest and Candy.
+- **Showcase:** your 5 favorite cards. Open a card and tap **☆ Add to showcase**.
+- **Best pulls ever:** your 10 rarest pulls.
+- **Bank:** coins in the bank earn 1% interest a day, up to 1,000,000.
+- **Music:** background music, using the **♪ Music** button next to Sound.
+
+## Friends
+- **Share picture:** on the results screen, makes a picture of your pull to share or download.
+- **Gifts:** in the Trading mart, pick cards and coins and get a gift link. Your friend opens the link to get them. You can take a gift back if your friend hasn't opened it yet.
 
 ## Coins
 Packs cost coins. New players start with 500.
