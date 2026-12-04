@@ -138,7 +138,7 @@ The **Mini games** tab has five games:
 - **Today-only pack:** a new limited pack every day, made from your cards. It has 2.5× luck and a countdown.
 - **Bundles:** buy up to 3 different packs at once for 15% off.
 - **Card numbers:** every card shows its number in the set, like #004/020.
-- **Grading:** pay to grade a card from 1 to 10. A graded copy sells for more, up to 10× for a grade 10.
+- **Grading:** pay to grade a card from 1 to 10. A graded copy sells for more, up to 10× for a grade 10. Shiny copies have their own **✦ Grade your shiny** button, so a shiny 10 is worth 50× a normal copy.
 - **Market prices:** sell prices change every day, from 70% to 150%. The card viewer shows ▲ or ▼.
 - **Set rewards:** finish a pack's set to earn 150 coins for each card in it.
 - **Binder pages:** in Collection, switch between **Grid** and **Binder**. Binder shows 9-pocket pages you can flip through.

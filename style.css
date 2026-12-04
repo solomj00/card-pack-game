@@ -1401,3 +1401,6 @@ body.bx-lock { overflow: hidden; }
 .hl-odds { display: flex; gap: 12px; font-size: 13px; font-weight: 700; color: var(--muted); }
 .hl-pick { display: grid; gap: 2px; line-height: 1.15; padding-top: 8px; padding-bottom: 8px; }
 .hl-pick small { font-size: 11px; font-weight: 600; opacity: .9; }
+.shiny-line { padding: 8px 10px; border-radius: 10px; background: linear-gradient(90deg, rgba(122,246,255,.1), rgba(255,155,240,.1)); border: 1px solid rgba(122,246,255,.3); }
+.shiny-btn { background: linear-gradient(90deg, #7af6ff, #ff9bf0) !important; color: #1a1306 !important; border: 0 !important; }
+.grade-reveal > div.shiny-slab { background: linear-gradient(160deg, #f3f6fb, #dff9ff 40%, #ffe3fb); border-color: #7af6ff; box-shadow: 0 0 50px rgba(122,246,255,.6); }

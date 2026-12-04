@@ -189,41 +189,58 @@
   const GRADE_MULT = { 10: 10, 9: 4, 8: 2, 7: 1.5 };
   const gradeCost = (c) => Math.max(25, G.baseSell(c) * 3);
   const gradedValue = (c, g) => Math.round(G.sellValue(c) * (GRADE_MULT[g] || 1));
+  const SG = () => { const s = S(); s.shinyGrades = s.shinyGrades || {}; return s.shinyGrades; };
+  const shinyGradeCost = (c) => gradeCost(c) * 3;
+  // One line in the card viewer: grade a normal copy or your shiny copy
+  function gradeRow(c, shiny) {
+    const s = S(), g = shiny ? SG()[c.id] : s.grades[c.id], cc = shiny ? { ...c, shiny: true } : c, label = shiny ? "shiny" : "card";
+    if (g) return `<p class="grade-line${shiny ? " shiny-line" : ""}">${shiny ? "✦ Your shiny is graded" : "Graded"} <b>${g} · ${GRADE_NAMES[g]}</b>. Sells for ${G.coinTag(gradedValue(cc, g))}.
+      <button type="button" class="btn small alt" data-sellgraded="${shiny ? 1 : 0}">Sell graded ${label}</button></p>`;
+    return `<p class="grade-line${shiny ? " shiny-line" : ""}">${shiny ? "✦ Grade your shiny! A shiny 10 is worth 50× a normal copy." : "Send one copy to be graded from 1 to 10. A 10 is worth 10× more!"}
+      <button type="button" class="btn small ${shiny ? "shiny-btn" : "alt"}" data-grade="${shiny ? 1 : 0}">${shiny ? "✦ Grade your shiny" : "Grade it"} · ${G.coinTag(shiny ? shinyGradeCost(c) : gradeCost(c))}</button></p>`;
+  }
+  function gradeOne(c, shiny) {
+    const s = S(), cost = shiny ? shinyGradeCost(c) : gradeCost(c);
+    if (shiny && !G.shinyOf(c.id)) return;
+    if (!shiny && (s.owned[c.id] || 0) - G.shinyOf(c.id) <= 0) { G.toast("You only have shiny copies of this card. Grade your shiny instead!"); return; }
+    if (!G.spend(cost)) { G.toast("Not enough coins to grade this card."); return; }
+    const total = GRADES.reduce((t, x) => t + x[1], 0); let r = Math.random() * total, grade = 1;
+    for (const [gv, w] of GRADES) { r -= w; if (r <= 0) { grade = gv; break; } }
+    if (shiny) SG()[c.id] = grade; else s.grades[c.id] = grade;
+    G.store();
+    const slab = document.createElement("div");
+    slab.className = "grade-reveal"; slab.innerHTML = `<div class="${shiny ? "shiny-slab" : ""}"><small>Grading…</small><b>?</b></div>`;
+    document.body.appendChild(slab);
+    setTimeout(() => {
+      slab.innerHTML = `<div class="${grade === 10 ? "ten" : ""}${shiny ? " shiny-slab" : ""}"><small>${shiny ? "✦ Shiny " : ""}${esc(c.name)}</small><b>${grade}</b><span>${GRADE_NAMES[grade]}</span></div>`;
+      if (grade >= 9) G.celebrate({ hype: grade === 10 ? (shiny ? 4 : 3) : 2, glow: shiny ? "#7af6ff" : "#ffd84a" }); else G.sfx.flip();
+    }, G.calm ? 100 : 1400);
+    setTimeout(() => { slab.classList.add("bye"); setTimeout(() => slab.remove(), 300); G.inspect(c.id); G.renderBinder(); }, G.calm ? 1200 : 3200);
+    slab.onclick = () => slab.remove();
+  }
+  function sellGraded(c, shiny) {
+    const s = S(), g = shiny ? SG()[c.id] : s.grades[c.id]; if (!g) return;
+    const v = gradedValue(shiny ? { ...c, shiny: true } : c, g);
+    s.owned[c.id]--; if (!s.owned[c.id]) delete s.owned[c.id];
+    if (shiny) { s.shiny[c.id]--; delete SG()[c.id]; } else delete s.grades[c.id];
+    G.earn(v); G.emit("sell", { n: 1, coins: v }); G.store(); G.renderBinder(); G.inspect(c.id);
+    G.toast(`Sold your graded ${shiny ? "shiny " : ""}${esc(c.name)} for ${fmt(v)} coins.`);
+  }
   G.on("inspect", ({ card: c, owned: n }) => {
     const box = $("inspExtra"); if (!box || !n) return;
-    const s = S(), id = String(c.id), fav = s.fav.includes(id), g = s.grades[c.id];
+    const s = S(), id = String(c.id), fav = s.fav.includes(id), normals = n - G.shinyOf(c.id);
     box.innerHTML = `<div class="insp-extra">
       <button type="button" class="btn small alt" id="favBtn">${fav ? "★ In your showcase" : "☆ Add to showcase"}</button>
-      ${g ? `<p class="grade-line">Graded <b>${g} · ${GRADE_NAMES[g]}</b>. A graded copy sells for ${G.coinTag(gradedValue(c, g))}. <button type="button" class="btn small alt" id="sellGraded">Sell graded copy</button></p>`
-        : `<p class="grade-line">Send one copy to be graded from 1 to 10. A 10 is worth 10× more! <button type="button" class="btn small alt" id="gradeBtn">Grade it · ${G.coinTag(gradeCost(c))}</button></p>`}
+      ${normals > 0 || s.grades[c.id] ? gradeRow(c, false) : ""}
+      ${G.shinyOf(c.id) ? gradeRow(c, true) : ""}
     </div>`;
     $("favBtn").onclick = () => {
       if (fav) s.fav = s.fav.filter((x) => x !== id);
       else { if (s.fav.length >= 5) { G.toast("Your showcase is full (5 cards). Remove one first."); return; } s.fav.push(id); }
       G.store(); G.renderBinder(); G.inspect(c.id); paintShowcase();
     };
-    if ($("gradeBtn")) $("gradeBtn").onclick = () => {
-      if (!G.spend(gradeCost(c))) { G.toast("Not enough coins to grade this card."); return; }
-      const total = GRADES.reduce((t, x) => t + x[1], 0); let r = Math.random() * total, grade = 1;
-      for (const [gv, w] of GRADES) { r -= w; if (r <= 0) { grade = gv; break; } }
-      s.grades[c.id] = grade; G.store();
-      const slab = document.createElement("div");
-      slab.className = "grade-reveal"; slab.innerHTML = `<div><small>Grading…</small><b>?</b></div>`;
-      document.body.appendChild(slab);
-      setTimeout(() => {
-        slab.innerHTML = `<div class="${grade === 10 ? "ten" : ""}"><small>${esc(c.name)}</small><b>${grade}</b><span>${GRADE_NAMES[grade]}</span></div>`;
-        if (grade >= 9) G.celebrate({ hype: grade === 10 ? 3 : 2, glow: "#ffd84a" }); else G.sfx.flip();
-      }, G.calm ? 100 : 1400);
-      setTimeout(() => { slab.classList.add("bye"); setTimeout(() => slab.remove(), 300); G.inspect(c.id); G.renderBinder(); }, G.calm ? 1200 : 3200);
-      slab.onclick = () => slab.remove();
-    };
-    if ($("sellGraded")) $("sellGraded").onclick = () => {
-      const v = gradedValue(c, g);
-      s.owned[c.id]--; if (!s.owned[c.id]) delete s.owned[c.id];
-      delete s.grades[c.id];
-      G.earn(v); G.emit("sell", { n: 1, coins: v }); G.store(); G.renderBinder(); G.inspect(c.id);
-      G.toast(`Sold your graded ${esc(c.name)} for ${fmt(v)} coins.`);
-    };
+    box.querySelectorAll("[data-grade]").forEach((b) => (b.onclick = () => gradeOne(c, b.dataset.grade === "1")));
+    box.querySelectorAll("[data-sellgraded]").forEach((b) => (b.onclick = () => sellGraded(c, b.dataset.sellgraded === "1")));
   });
 
   // =================== 7. Share a picture of your pull ===================

@@ -190,6 +190,7 @@
     if (typeof ensure === "function") ensure();
     if (save.shiny) for (const id in save.shiny) { save.shiny[id] = Math.min(save.shiny[id], save.owned[id] || 0); if (!save.shiny[id]) delete save.shiny[id]; }
     if (save.grades) for (const id in save.grades) if (!save.owned[id]) delete save.grades[id];
+    if (save.shinyGrades) for (const id in save.shinyGrades) if (!save.shiny || !save.shiny[id]) delete save.shinyGrades[id];
     if (save.fav) save.fav = save.fav.filter((id) => save.owned[id]);
     try { localStorage.setItem(SET.saveKey, JSON.stringify(save)); } catch (e) {}
   };
@@ -271,7 +272,7 @@
   function cardHTML(card, hidden) {
     const inner = cardInner(card, hidden);
     if (hidden) return inner;
-    const g = card.graded ? save.grades[card.id] : 0;
+    const g = card.graded ? (card.shiny ? (save.shinyGrades || {})[card.id] : save.grades[card.id]) || 0 : 0;
     return (card.shiny || g) ? inner.replace(/^<div class="card/, `<div class="card${card.shiny ? " is-shiny" : ""}${g ? " is-graded" : ""}`)
       .replace(/<\/div>\s*$/, `${card.shiny ? '<span class="shiny-tag">✦ Shiny</span>' : ""}${g ? `<span class="grade-tag${g === 10 ? " ten" : ""}">Grade ${g}</span>` : ""}</div>`) : inner;
   }
@@ -1184,7 +1185,7 @@
     const tiles = list.map((c) => {
       const n = save.owned[c.id] || 0;
       const k = selling ? basket[c.id] || 0 : 0, sh = shinyOf(c.id), fav = save.fav.includes(String(c.id));
-      const shown = n ? { ...c, shiny: sh > 0, graded: !!save.grades[c.id] } : c;
+      const shown = n ? { ...c, shiny: sh > 0, graded: true } : c;
       return `<div class="mini${n ? "" : " missing"}${rarityOf(c).shine || sh ? " shine" : ""}${k ? " picked" : ""}"${n ? ` data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="${selling ? `Pick ${esc(c.name)} to sell` : `Look at ${esc(c.name)}`}"` : ""}>
         ${n > 1 ? `<span class="count">×${n}</span>` : ""}${fav ? '<span class="fav-star" title="In your showcase">★</span>' : ""}${cardHTML(shown, !n)}
         ${selling && n ? `<span class="sell-tag">${k ? `Selling ${k}${n > 1 ? ` of ${n}` : ""}<button type="button" class="sell-minus" data-minus="${esc(c.id)}" aria-label="Sell one fewer">−</button>` : `+ ${coinTag(sellValue(c))}`}</span>` : ""}</div>`;
@@ -1342,14 +1343,14 @@
   function inspect(id) {
     const c = byId(id); if (!c) return;
     const r = rarityOf(c), n = save.owned[c.id] || 0;
-    const show = { ...c, shiny: shinyOf(c.id) > 0, graded: !!save.grades[c.id] };
+    const show = { ...c, shiny: shinyOf(c.id) > 0, graded: true };
     $("inspectBody").innerHTML = `<div class="insp-stage"><div class="insp-card${r.shine || show.shiny ? " shine" : ""}" id="inspCard">${cardHTML(show)}</div></div>
       <div class="insp-info"><h2>${esc(c.name)}</h2>
         <p><span class="rar-chip" style="--glow:${esc(r.glow || "#8e9ab0")}"><i></i>${esc(r.label)}</span> <span class="muted">${esc(c.type)}${c.custom ? " · made by you" : ""}</span></p>
         <dl><div><dt>You own</dt><dd>${n}${shinyOf(c.id) ? ` <small class="shiny-txt">(${shinyOf(c.id)} shiny)</small>` : ""}</dd></div>${CO ? `<div><dt>Sells for today</dt><dd>${coinTag(sellValue(c))} <span class="trend ${marketTrend(c)}">${{ up: "▲", down: "▼", flat: "▬" }[marketTrend(c)]}</span></dd></div><div><dt>Shop price</dt><dd>${coinTag(buyPrice(c))}</dd></div>` : ""}
-          ${save.grades[c.id] ? `<div><dt>Grade</dt><dd>${save.grades[c.id]} / 10</dd></div>` : ""}</dl>
+          ${save.grades[c.id] ? `<div><dt>Grade</dt><dd>${save.grades[c.id]} / 10</dd></div>` : ""}${(save.shinyGrades || {})[c.id] ? `<div><dt>Shiny grade</dt><dd>${save.shinyGrades[c.id]} / 10</dd></div>` : ""}</dl>
         <div id="inspExtra"></div>
-        <div class="actions">${CO && n && (n - shinyOf(c.id)) > 0 ? `<button class="btn alt" id="inspSell">Sell one</button>` : ""}${CO && shinyOf(c.id) ? `<button class="btn alt" id="inspSellShiny">Sell a shiny · ${coinTag(sellValue({ ...c, shiny: true }))}</button>` : ""}<button class="btn alt" data-close>Close</button></div></div>`;
+        <div class="actions">${CO && n && (n - shinyOf(c.id)) > (save.grades[c.id] ? 1 : 0) ? `<button class="btn alt" id="inspSell">Sell one</button>` : ""}${CO && shinyOf(c.id) > ((save.shinyGrades || {})[c.id] ? 1 : 0) ? `<button class="btn alt" id="inspSellShiny">Sell a shiny · ${coinTag(sellValue({ ...c, shiny: true }))}</button>` : ""}<button class="btn alt" data-close>Close</button></div></div>`;
     emit("inspect", { card: c, owned: n });
     const d = $("inspectDlg"); if (!d.open) d.showModal();
     const card = $("inspCard"), stage = card.parentElement;
