@@ -125,7 +125,7 @@ To change the prices or prizes, edit `WALL` at the top of `games.js`.
 ## More mini games
 The **Mini games** tab has five games:
 - **Wheel Wall:** a wall of 8 prize wheels (see above).
-- **Higher or Lower:** 50 coins to play. Guess whether the next card has more or less HP. Each right guess multiplies your pot by 1.7×, and you can cash out any time.
+- **Higher or Lower:** 50 coins to play. Every card has a Power from 1 to 100, and rarer cards always have more. Guess whether the next card is higher or lower. Each button shows its chance and what it pays: safe guesses pay a little and risky ones pay up to 20×. Cash out any time.
 - **Memory Match:** find the pairs. Easy has 6 pairs and Hard has 10. Fewer moves earns more stars and coins, for up to 10 paid games a day.
 - **Card Battle:** pick 3 of your cards and fight a rival team using Attack, Power hit or Guard. Rarer cards are stronger. You get coins for up to 10 wins a day.
 - **Scratch Cards:** 200 coins. Scratch 6 spots, and match 3 of the same prize to win it. The top prize is 10,000.

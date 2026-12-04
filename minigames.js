@@ -30,7 +30,7 @@
   $("gameTabs").onclick = (e) => { const b = e.target.closest("[data-game]"); if (b) show(b.dataset.game); };
 
   // =================== Higher or Lower ===================
-  const HILO = { entry: 50, mult: 1.7 };
+  const HILO = { entry: 50, edge: 0.95, maxMult: 20 };   // a guess pays more the less likely it is
   let hl = null;
   function hiloStart() {
     if (need(3, "hiloPane")) return;
@@ -38,20 +38,25 @@
     hl = { live: false, cur: null, pot: 0, streak: 0, msg: "" };
     hiloPaint();
   }
-  const power = (c) => num(c.hp);
+  // Every card gets its own Power from 1 to 100. Rarer cards are always in a higher band,
+  // and the exact number inside the band comes from the card itself, so it never changes.
+  const BANDS = [[1, 30], [25, 50], [45, 70], [65, 85], [80, 95], [96, 100]];
+  const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const power = (c) => { const [lo, hi] = BANDS[Math.min(BANDS.length - 1, Math.max(0, G.rank(c.rarity)))]; return lo + (hash(c.id + "|" + c.name) % (hi - lo + 1)); };
   function hiloPaint(reveal) {
     const mg = MG(), c = hl.cur;
-    $("hiloPane").innerHTML = `<div class="panel-head"><div><h2>Higher or Lower</h2><p>Will the next card have <b>more or less HP</b>? Each right guess multiplies your pot by ${HILO.mult}×. Cash out any time, but a wrong guess loses the pot. A tie is safe.</p></div>
+    $("hiloPane").innerHTML = `<div class="panel-head"><div><h2>Higher or Lower</h2><p>Every card has a <b>Power</b> from 1 to 100, and rarer cards have more. Will the next card's Power be <b>higher or lower</b>? Safe guesses grow your pot a little and risky guesses grow it a lot. Cash out any time, but a wrong guess loses the pot.</p></div>
         <div class="ww-stats"><span>Best streak <b>${mg.hiloBest || 0}</b></span><span>Biggest cash-out <b>${fmt(mg.hiloTop || 0)}</b></span></div></div>
       ${!hl.live ? `<div class="mg-center">${hl.msg ? `<p class="mg-msg">${hl.msg}</p>` : ""}
           <button type="button" class="btn" id="hlGo">Play · ${G.coinTag(HILO.entry)}</button></div>`
       : `<div class="hl-table">
-          <div class="hl-card"><small>This card</small><div class="mini${G.rarityOf(c).shine ? " shine" : ""}">${G.cardHTML(c)}</div><b class="hl-hp">${power(c)} HP</b></div>
+          <div class="hl-card"><small>This card</small><div class="mini${G.rarityOf(c).shine ? " shine" : ""}">${G.cardHTML(c)}</div><b class="hl-hp">⚡ ${power(c)} Power</b></div>
           <div class="hl-mid"><p class="hl-pot">Pot <b>${G.coinTag(Math.floor(hl.pot))}</b></p><p class="muted">Streak: ${hl.streak}</p>
-            <button type="button" class="btn" id="hlHi">▲ Higher</button><button type="button" class="btn" id="hlLo">▼ Lower</button>
+            <button type="button" class="btn hl-pick" id="hlHi" ${hiloOdds(c, 1) ? "" : "disabled"}><span>▲ Higher</span><small>${hiloOdds(c, 1)}% chance · pays ×${hiloMult(c, 1).toFixed(2)}</small></button>
+            <button type="button" class="btn hl-pick" id="hlLo" ${hiloOdds(c, -1) ? "" : "disabled"}><span>▼ Lower</span><small>${hiloOdds(c, -1)}% chance · pays ×${hiloMult(c, -1).toFixed(2)}</small></button>
             <button type="button" class="btn alt" id="hlCash" ${hl.streak ? "" : "disabled"}>Cash out ${G.coinTag(Math.floor(hl.pot))}</button>
             ${hl.msg ? `<p class="mg-msg">${hl.msg}</p>` : ""}</div>
-          <div class="hl-card"><small>Next card</small><div class="mini hl-back${reveal ? " flip-in" : ""}">${reveal ? G.cardHTML(reveal) : '<div class="card-back-face">?</div>'}</div><b class="hl-hp">${reveal ? power(reveal) + " HP" : "? HP"}</b></div>
+          <div class="hl-card"><small>Next card</small><div class="mini hl-back${reveal ? " flip-in" : ""}">${reveal ? G.cardHTML(reveal) : '<div class="card-back-face">?</div>'}</div><b class="hl-hp">${reveal ? "⚡ " + power(reveal) + " Power" : "⚡ ? Power"}</b></div>
         </div>`}`;
     if ($("hlGo")) $("hlGo").onclick = () => {
       if (!G.spend(HILO.entry)) { G.toast("Not enough coins to play."); return; }
@@ -67,16 +72,26 @@
       hiloPaint();
     };
   }
+  // Chance the next card is higher / lower (so you can play smart)
+  function hiloOdds(c, dir) {
+    const others = G.cards.filter((x) => x.id !== c.id), diff = others.filter((x) => power(x) !== power(c)), pool = diff.length ? diff : others;
+    if (!pool.length) return 0;
+    return Math.round(pool.filter((x) => Math.sign(power(x) - power(c)) === dir).length / pool.length * 100);
+  }
+  const hiloMult = (c, dir) => { const p = hiloOdds(c, dir) / 100; return p ? Math.min(HILO.maxMult, Math.max(1.05, HILO.edge / p)) : 0; };
   function hiloGuess(dir) {
-    const others = G.cards.filter((c) => c.id !== hl.cur.id), next = pickRandom(others.length ? others : G.cards);
+    const mult = hiloMult(hl.cur, dir);
+    // Never draw a card with the same Power if there's any other choice
+    const others = G.cards.filter((c) => c.id !== hl.cur.id), diff = others.filter((c) => power(c) !== power(hl.cur));
+    const next = pickRandom(diff.length ? diff : others.length ? others : G.cards);
     const d = Math.sign(power(next) - power(hl.cur));
     document.querySelectorAll("#hlHi, #hlLo, #hlCash").forEach((b) => (b.disabled = true));
     hiloPaint(next);
     setTimeout(() => {
       const mg = MG();
       if (d === 0) { hl.msg = "A tie! You're safe."; }
-      else if (d === dir) { hl.streak++; hl.pot *= HILO.mult; hl.msg = "Right! 🎉"; mg.hiloBest = Math.max(mg.hiloBest || 0, hl.streak); G.sfx.flip(); }
-      else { hl.live = false; hl.msg = `Wrong. ${esc(next.name)} has ${power(next)} HP. You lost the pot of ${fmt(Math.floor(hl.pot))}.`; G.store(); hiloPaint(); return; }
+      else if (d === dir) { hl.streak++; hl.pot *= mult; hl.msg = mult >= 3 ? `Risky guess paid off! ×${mult.toFixed(2)} 🎉` : "Right! 🎉"; mg.hiloBest = Math.max(mg.hiloBest || 0, hl.streak); G.sfx.flip(); }
+      else { hl.live = false; hl.msg = `Wrong. ${esc(next.name)} has ${power(next)} Power. You lost the pot of ${fmt(Math.floor(hl.pot))}.`; G.store(); hiloPaint(); return; }
       hl.cur = next; G.store(); hiloPaint();
     }, G.calm ? 200 : 900);
   }
