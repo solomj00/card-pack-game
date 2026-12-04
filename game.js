@@ -1162,7 +1162,9 @@
 
     // One set per pack
     const packs = allPacks().filter((p) => !p.limited);
-    if (setKey && !packs.some((p, j) => packKey(p, j) === setKey)) setKey = null;
+    if (setKey && setKey !== "shiny" && !packs.some((p, j) => packKey(p, j) === setKey)) setKey = null;
+    const shinyView = setKey === "shiny";
+    const shinyFound = CARDS.filter((c) => shinyOf(c.id)).length, shinyCopies = CARDS.reduce((t, c) => t + shinyOf(c.id), 0);
     const setTile = (p, j) => {
       const pool = poolFor(p), got = pool.filter((c) => save.owned[c.id]).length, full = pool.length && got === pool.length, key = packKey(p, j);
       return `<button type="button" class="set-tile${full ? " full" : ""}" data-set="${esc(key)}" aria-pressed="${setKey === key}">
@@ -1174,15 +1176,26 @@
     $("sets").innerHTML = packs.length ? `<div class="sets-head"><h3>Sets</h3><span class="muted">${fullSets} of ${packs.length} complete</span></div>
       <div class="sets-row"><button type="button" class="set-tile all" data-set="" aria-pressed="${!setKey}"><span class="set-pack all"><b>All</b></span>
         <span class="set-info"><b>All cards</b><small>${found} / ${CARDS.length} cards</small><span class="lvbar"><i style="width:${CARDS.length ? (found / CARDS.length) * 100 : 0}%"></i></span></span></button>
+        <button type="button" class="set-tile shiny-tile${shinyFound && shinyFound === CARDS.length ? " full" : ""}" data-set="shiny" aria-pressed="${shinyView}"><span class="set-pack shiny-pack"><b>✦</b></span>
+          <span class="set-info"><b>✦ Shinies</b><small>${shinyFound} / ${CARDS.length} shiny${shinyFound && shinyFound === CARDS.length ? " · ✓ Complete" : ""}</small><span class="lvbar shiny-bar"><i style="width:${CARDS.length ? (shinyFound / CARDS.length) * 100 : 0}%"></i></span></span></button>
         ${packs.map(setTile).join("")}</div>` : "";
     const setIdx = setKey ? packs.findIndex((p, j) => packKey(p, j) === setKey) : -1;
     const setPool = setIdx >= 0 ? new Set(poolFor(packs[setIdx]).map((c) => c.id)) : null;
-    $("setBar").innerHTML = setIdx >= 0 ? `<div class="set-bar"><div><b>${esc(packs[setIdx].name)} set</b>
+    $("setBar").innerHTML = shinyView ? `<div class="set-bar shiny-setbar"><div><b>✦ Your shiny collection</b>
+      <span class="muted">${shinyFound} of ${CARDS.length} found · ${shinyCopies} shiny card${shinyCopies === 1 ? "" : "s"} in all · about 1 in 40 cards comes out shiny</span></div>
+      ${CO ? `<span class="muted">Worth ${coinTag(CARDS.reduce((t, c) => t + shinyOf(c.id) * sellValue({ ...c, shiny: true }), 0))}</span>` : ""}</div>`
+      : setIdx >= 0 ? `<div class="set-bar"><div><b>${esc(packs[setIdx].name)} set</b>
       <span class="muted">${[...setPool].filter((id) => save.owned[id]).length} of ${setPool.size} found</span></div>
       <button type="button" class="btn small" data-openset="${setIdx}">Open this pack</button></div>` : "";
-    const list = CARDS.filter((c) => (!setPool || setPool.has(c.id)) && (filter === "All" || (filter === "Owned" ? save.owned[c.id] : c.type === filter)))
-      .sort((a, b) => setPool ? rank(b.rarity) - rank(a.rarity) : 0);
+    const list = CARDS.filter((c) => (!setPool || setPool.has(c.id)) && (filter === "All" || (filter === "Owned" ? (shinyView ? shinyOf(c.id) : save.owned[c.id]) : c.type === filter)))
+      .sort((a, b) => setPool || shinyView ? (shinyView ? (shinyOf(b.id) ? 1 : 0) - (shinyOf(a.id) ? 1 : 0) : 0) || rank(b.rarity) - rank(a.rarity) : 0);
     const tiles = list.map((c) => {
+      if (shinyView && !selling) {   // the shiny collection: every card's shiny version
+        const sh = shinyOf(c.id), sg = (save.shinyGrades || {})[c.id];
+        return sh ? `<div class="mini shine shiny-pocket" data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="Look at shiny ${esc(c.name)}">
+            ${sh > 1 ? `<span class="count">×${sh}</span>` : ""}${cardHTML({ ...c, shiny: true, graded: !!sg })}</div>`
+          : `<div class="mini missing shiny-missing" aria-label="Shiny ${esc(c.name)} not found yet">${cardHTML(c, true)}<span class="shiny-need">✦ ${save.owned[c.id] ? esc(c.name) : "???"}<small>Not found</small></span></div>`;
+      }
       const n = save.owned[c.id] || 0;
       const k = selling ? basket[c.id] || 0 : 0, sh = shinyOf(c.id), fav = save.fav.includes(String(c.id));
       const shown = n ? { ...c, shiny: sh > 0, graded: true } : c;

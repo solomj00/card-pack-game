@@ -1404,3 +1404,15 @@ body.bx-lock { overflow: hidden; }
 .shiny-line { padding: 8px 10px; border-radius: 10px; background: linear-gradient(90deg, rgba(122,246,255,.1), rgba(255,155,240,.1)); border: 1px solid rgba(122,246,255,.3); }
 .shiny-btn { background: linear-gradient(90deg, #7af6ff, #ff9bf0) !important; color: #1a1306 !important; border: 0 !important; }
 .grade-reveal > div.shiny-slab { background: linear-gradient(160deg, #f3f6fb, #dff9ff 40%, #ffe3fb); border-color: #7af6ff; box-shadow: 0 0 50px rgba(122,246,255,.6); }
+
+/* =====================  Shiny collection  ===================== */
+.set-pack.shiny-pack { background: linear-gradient(135deg, #7af6ff, #b38cff 45%, #ff9bf0); }
+.set-pack.shiny-pack b { font-size: 22px; color: #fff; text-shadow: 0 0 8px rgba(255,255,255,.9); }
+.shiny-tile[aria-pressed="true"] { border-color: #7af6ff; box-shadow: 0 0 0 1px #7af6ff, 0 0 18px rgba(122,246,255,.35); }
+.shiny-bar i { background: linear-gradient(90deg, #7af6ff, #ff9bf0) !important; }
+.shiny-setbar { background: linear-gradient(90deg, rgba(122,246,255,.1), rgba(255,155,240,.1)); border-color: rgba(122,246,255,.4); }
+.shiny-pocket { box-shadow: 0 0 14px rgba(122,246,255,.45); border-radius: 12px; }
+.shiny-missing { position: relative; }
+.shiny-missing .card { filter: grayscale(1) brightness(.5); }
+.shiny-need { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; font-weight: 800; font-size: 13px; color: rgba(122,246,255,.85); padding: 6px; }
+.shiny-need small { font-weight: 600; font-size: 11px; color: var(--muted); }

@@ -133,6 +133,7 @@ The **Mini games** tab has five games:
 ## Packs, cards and collecting
 - **God packs:** about 1 in 500 packs makes every card epic or better.
 - **Shiny cards:** about 1 in 40 cards comes out shiny. Shiny cards sparkle and sell for 5× more, and you have to sell them on purpose.
+- **Shiny collection:** the **✦ Shinies** set in Collection shows every card's shiny version. Ones you've found sparkle and the rest wait to be found. Finding every shiny pays 1,000 coins per card.
 - **Rarity effects:** each rarity has its own pull effect. Epic gets sparks, legendary gets lightning, exotic gets rainbow rings, and impossible gets a black hole.
 - **Daily free pack:** open any pack for free once a day.
 - **Today-only pack:** a new limited pack every day, made from your cards. It has 2.5× luck and a countdown.

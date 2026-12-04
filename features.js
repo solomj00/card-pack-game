@@ -48,6 +48,12 @@
       G.toast(`🏆 Set complete: <b>${esc(p.name)}</b>! +${fmt(reward)} coins`, 5000);
       G.celebrate({ hype: 3, glow: "#ffd84a" });
     });
+    // The shiny collection: a big reward for finding every card's shiny
+    const cards = G.cards;
+    if (cards.length && !s.setsDone.shiny && cards.every((c) => G.shinyOf(c.id))) {
+      s.setsDone.shiny = Date.now();
+      if (!quiet) { const reward = cards.length * 1000; G.earn(reward); got++; G.toast(`✦ Shiny collection complete! +${fmt(reward)} coins`, 6000); G.celebrate({ hype: 4, glow: "#7af6ff" }); }
+    }
     if (got) { G.store(); G.renderBinder(); }
   }
   ["pack", "box", "buy", "trade", "wall", "gift", "game"].forEach((ev) => G.on(ev, () => setTimeout(() => checkSets(false), 600)));
