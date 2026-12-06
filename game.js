@@ -595,7 +595,10 @@
     const sp = specialPack(), bundle = bundlePacks();
     $("stage").innerHTML = `<div class="picker">
       <div class="deals">
-        ${freePackReady() ? `<button type="button" class="deal free-deal" id="freePackBtn"><b>🎁 Daily free pack</b><span>Open any pack free, once a day</span></button>` : ""}
+        ${adv().god > 0 ? `<button type="button" class="deal god-deal" data-deal="god"><b>🎄 Your Christmas God Pack!</b><span>Every card epic or better · tap, then pick a pack</span></button>` : ""}
+        ${freePackReady() ? `<button type="button" class="deal free-deal" data-deal="free"><b>🎁 Daily free pack</b><span>Open any pack free, once a day</span></button>` : ""}
+        ${adv().packs > 0 ? `<button type="button" class="deal advent-deal" data-deal="free"><b>🎄 ${adv().packs} advent free pack${adv().packs === 1 ? "" : "s"}</b><span>From your advent calendar</span></button>` : ""}
+        ${adv().boxes > 0 ? `<button type="button" class="deal advent-deal" data-deal="box"><b>🎄 ${adv().boxes} free box${adv().boxes === 1 ? "" : "es"} of 10</b><span>From your advent calendar</span></button>` : ""}
         ${bundle.length >= 2 && CO ? `<button type="button" class="deal" id="bundleBtn"><b>Bundle: ${bundle.length} packs</b><span>${bundle.map((p) => esc(p.name)).join(" + ")} · ${coinTag(bundlePrice(bundle))} <s>${fmt(bundle.reduce((t, p) => t + priceOf(p), 0))}</s></span></button>` : ""}
       </div>
       <p class="hint">${allPacks().length > 1 ? "Choose a pack" : "Tap the pack to open it"}</p>
@@ -605,7 +608,10 @@
     document.querySelectorAll("#stage .pack").forEach((el) => { el.onclick = () => showPackPage(+el.dataset.pack); });
     document.querySelectorAll("#stage [data-see]").forEach((b) => { b.onclick = () => showPackPage(+b.dataset.see); });
     spaceAction = () => showPackPage(Math.max(0, allPacks().indexOf(lastPack)));
-    if ($("freePackBtn")) $("freePackBtn").onclick = () => showPackPage(Math.max(0, allPacks().indexOf(lastPack)), true, true);
+    document.querySelectorAll("#stage [data-deal]").forEach((b) => (b.onclick = () => {
+      const i = Math.max(0, allPacks().indexOf(lastPack)), d = b.dataset.deal;
+      showPackPage(i, true, d === "god" ? "god" : d === "box" ? "box" : true);
+    }));
     if ($("bundleBtn")) $("bundleBtn").onclick = () => openBundle(bundle);
     if (sp) tickLimited();
   }
@@ -635,6 +641,7 @@
 
   // =================== A pack's own page ===================
   function showPackPage(i, push = true, free = false) {
+    const fm = free === "box" ? null : freeModeFor(free);
     const pack = allPacks()[i];
     if (!pack) { showPack(); return; }
     lastPack = pack;
@@ -659,15 +666,15 @@
     $("stage").innerHTML = `<div class="pp">
       <div class="pp-nav"><button type="button" class="btn small alt" id="ppBack">← All packs</button></div>
       <div class="pp-top">
-        <div class="pp-packcol"><div class="pick"><button class="pack" data-pack="${i}"${free && freePackReady() ? ' data-free="1"' : ""} ${packAttrs(pack)} aria-label="Open a ${esc(pack.name)} pack">${packFace(pack, i)}</button></div>
+        <div class="pp-packcol"><div class="pick"><button class="pack" data-pack="${i}"${fm ? ` data-free="${fm}"` : ""} ${packAttrs(pack)} aria-label="Open a ${esc(pack.name)} pack">${packFace(pack, i)}</button></div>
           <p class="hint small">Tap the pack to open it</p></div>
         <div class="pp-info">
           <h2>${esc(pack.name)}</h2>
           <p class="muted">${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || `${pack.slots.length} cards`)}</p>
           ${CO ? `<p class="pp-price">${price ? coinTag(price) + " a pack" : '<b class="free">Free</b>'} <span class="ev">· avg. value back ${fmt(packValue(pack))}</span></p>` : ""}
           ${pack.limited ? '<p class="lim-clock"></p>' : ""}
-          <div class="actions pp-acts"><button type="button" class="btn" id="ppOpen">${free && freePackReady() ? "Open free 🎁" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
-            <button type="button" class="btn alt" id="ppBox">Box of 10${CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
+          <div class="actions pp-acts"><button type="button" class="btn${fm === "god" ? " god-btn" : ""}" id="ppOpen">${fm === "god" ? "🎄 Open your God Pack!" : fm === "daily" ? "Open free 🎁" : fm === "advent" ? "Open free 🎄" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
+            <button type="button" class="btn alt${adv().boxes > 0 ? " advent-box" : ""}" id="ppBox">Box of 10${adv().boxes > 0 ? " · free 🎄" : CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
           <div class="pp-odds"><b>Chance per pack</b>${odds.map(([r, p]) => `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(p ? 2 : 0, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("")}</div>
           <div class="pp-have"><span>You have <b>${have}</b> of <b>${pool.length}</b> cards from this pack</span><span class="lvbar wide"><i style="width:${pool.length ? (have / pool.length) * 100 : 0}%"></i></span></div>
           ${pityOn() ? `<p class="pity left">Bad-luck protection: ${esc(RARITIES[norm(PITY.rarity)].label)} or better within <b>${pityLeft()}</b> pack${pityLeft() === 1 ? "" : "s"}</p>` : ""}
@@ -709,9 +716,16 @@
       <div><b>${t}</b><p>${d}</p></div></li>`).join("")}</ol>`;
 
   const freePackReady = () => CO && save.freePackDay !== dayKey();
+  // Advent calendar tokens: free packs, free boxes and the Christmas God Pack
+  const adv = () => { save.advent = save.advent || {}; return save.advent; };
+  const freeModeFor = (want) => want === "god" ? (adv().god > 0 ? "god" : null)
+    : want ? (freePackReady() ? "daily" : adv().packs > 0 ? "advent" : null) : null;
+  let forceGod = false;
   async function choose(el) {
-    const freeNow = el.dataset.free === "1" && freePackReady();
-    if (freeNow) { save.freePackDay = dayKey(); store(); emit("freePack", {}); }
+    const mode = el.dataset.free;
+    if (mode === "daily" && freePackReady()) { save.freePackDay = dayKey(); store(); emit("freePack", {}); }
+    else if (mode === "advent" && adv().packs > 0) { adv().packs--; store(); }
+    else if (mode === "god" && adv().god > 0) { adv().god--; forceGod = true; store(); }
     else if (!spend(priceOf(allPacks()[+el.dataset.pack]))) {
       el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
       return;
@@ -743,7 +757,8 @@
       slots = slots.map((s, i) => (i === slots.length - 1 && rank(s.min) < pityRank ? { min: norm(PITY.rarity) } : s));
     }
     // God pack: every card epic or better
-    const god = pool.some((c) => rank(c.rarity) >= HIT_RANK) && Math.random() < GOD_CHANCE * (packDef.godBoost || 1);
+    const god = pool.some((c) => rank(c.rarity) >= HIT_RANK) && (forceGod || Math.random() < GOD_CHANCE * (packDef.godBoost || 1));
+    forceGod = false;
     if (god) slots = slots.map(() => ({ min: RARITY_KEYS[Math.min(RARITY_KEYS.length - 1, HIT_RANK)] }));
     const pulls = slots.map((slot) => pull(slot.min, pool, god ? 3 : packDef.luck || 1)).filter(Boolean)
       .sort((a, b) => rank(a.rarity) - rank(b.rarity));
@@ -1035,7 +1050,9 @@
 
   // =================== Booster box: open 10 packs at once ===================
   function openBox(packDef, n = 10) {
-    if (!packDef || !spend(boxPrice(packDef, n))) return;
+    if (!packDef) return;
+    if (n === 10 && adv().boxes > 0) { adv().boxes--; store(); }
+    else if (!spend(boxPrice(packDef, n))) return;
     lastPack = packDef;
     const all = [], fresh = new Set(), byPack = [];
     for (let i = 0; i < n; i++) {

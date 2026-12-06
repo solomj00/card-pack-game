@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=41">
+  <link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -22,6 +22,7 @@
       <a href="#shop" id="tabShop" class="tab" data-short="Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.5 12h-13zM8 8V6a4 4 0 018 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Card shop</span></a>
       <a href="#mart" id="tabMart" class="tab" data-short="Trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Trading mart</span></a>
       <a href="#games" id="tabGames" class="tab" data-short="Games"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg><span>Mini games</span></a>
+      <a href="#advent" id="tabAdvent" class="tab" data-short="Advent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2 3.8M12 2.5L10 6.3M12 6l-6 7h3l-4 5h14l-4-5h3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 18v3.5h2V18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Advent calendar</span><em class="tab-badge" id="adventBadge" hidden></em></a>
       <a href="#rewards" id="tabRewards" class="tab" data-short="Rewards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Rewards</span><em class="tab-badge" id="rewardBadge" hidden></em></a>
       <a href="#collection" id="tabCollection" class="tab" data-short="Cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 5v16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Collection</span></a>
     </nav>
@@ -297,6 +298,13 @@
       <section class="panel game-pane" data-pane="scratch" id="scratchPane" hidden></section>
     </section>
 
+    <!-- Advent calendar -->
+    <section id="adventView" class="panel advent" hidden>
+      <div class="snow" aria-hidden="true"><i style="--x:0%;--d:6s;--w:0s;--s:3px"></i><i style="--x:37%;--d:13s;--w:-3s;--s:5px"></i><i style="--x:74%;--d:11s;--w:-6s;--s:7px"></i><i style="--x:11%;--d:9s;--w:-9s;--s:9px"></i><i style="--x:48%;--d:7s;--w:-2s;--s:3px"></i><i style="--x:85%;--d:14s;--w:-5s;--s:5px"></i><i style="--x:22%;--d:12s;--w:-8s;--s:7px"></i><i style="--x:59%;--d:10s;--w:-1s;--s:9px"></i><i style="--x:96%;--d:8s;--w:-4s;--s:3px"></i><i style="--x:33%;--d:6s;--w:-7s;--s:5px"></i><i style="--x:70%;--d:13s;--w:0s;--s:7px"></i><i style="--x:7%;--d:11s;--w:-3s;--s:9px"></i><i style="--x:44%;--d:9s;--w:-6s;--s:3px"></i><i style="--x:81%;--d:7s;--w:-9s;--s:5px"></i><i style="--x:18%;--d:14s;--w:-2s;--s:7px"></i><i style="--x:55%;--d:12s;--w:-5s;--s:9px"></i><i style="--x:92%;--d:10s;--w:-8s;--s:3px"></i><i style="--x:29%;--d:8s;--w:-1s;--s:5px"></i><i style="--x:66%;--d:6s;--w:-4s;--s:7px"></i><i style="--x:3%;--d:13s;--w:-7s;--s:9px"></i><i style="--x:40%;--d:11s;--w:0s;--s:3px"></i><i style="--x:77%;--d:9s;--w:-3s;--s:5px"></i><i style="--x:14%;--d:7s;--w:-6s;--s:7px"></i><i style="--x:51%;--d:14s;--w:-9s;--s:9px"></i><i style="--x:88%;--d:12s;--w:-2s;--s:3px"></i><i style="--x:25%;--d:10s;--w:-5s;--s:5px"></i><i style="--x:62%;--d:8s;--w:-8s;--s:7px"></i><i style="--x:99%;--d:6s;--w:-1s;--s:9px"></i><i style="--x:36%;--d:13s;--w:-4s;--s:3px"></i><i style="--x:73%;--d:11s;--w:-7s;--s:5px"></i><i style="--x:10%;--d:9s;--w:0s;--s:7px"></i><i style="--x:47%;--d:7s;--w:-3s;--s:9px"></i><i style="--x:84%;--d:14s;--w:-6s;--s:3px"></i><i style="--x:21%;--d:12s;--w:-9s;--s:5px"></i><i style="--x:58%;--d:10s;--w:-2s;--s:7px"></i><i style="--x:95%;--d:8s;--w:-5s;--s:9px"></i></div>
+      <div class="panel-head adv-head" id="advTop"></div>
+      <div class="adv-grid" id="advGrid"></div>
+    </section>
+
     <!-- Rewards: level, streak, quests, achievements -->
     <section id="rewardsView" class="rewards" hidden>
       <section class="panel profile" id="profile"></section>
@@ -382,14 +390,15 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=41"></script>
-<script src="game.js?v=41"></script>
-<script src="builder.js?v=41"></script>
-<script src="maker.js?v=41"></script>
-<script src="extras.js?v=41"></script>
-<script src="mart.js?v=41"></script>
-<script src="games.js?v=41"></script>
-<script src="minigames.js?v=41"></script>
-<script src="features.js?v=41"></script>
+<script src="cards.js?v=42"></script>
+<script src="game.js?v=42"></script>
+<script src="builder.js?v=42"></script>
+<script src="maker.js?v=42"></script>
+<script src="extras.js?v=42"></script>
+<script src="mart.js?v=42"></script>
+<script src="games.js?v=42"></script>
+<script src="minigames.js?v=42"></script>
+<script src="advent.js?v=42"></script>
+<script src="features.js?v=42"></script>
 </body>
 </html>

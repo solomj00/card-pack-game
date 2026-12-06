@@ -14,6 +14,7 @@ Double-click `index.html`. It opens in your web browser, and you don't need to i
 | `maker.js` | The Make-cards tab. |
 | `mart.js` | The trading mart: trader stalls, trade-up machine and trades with friends. |
 | `minigames.js` | Higher or Lower, Memory Match, Card Battle, Scratch Cards. |
+| `advent.js` | The advent calendar. |
 | `features.js` | Rarity effects, set rewards, profile, themes, music, showcase, bank, grading, share pictures, gifts. |
 | `games.js` | Mini games: the Wheel Wall. |
 | `extras.js` | Levels, quests, streaks, achievements, card shop and auto-open. |
@@ -143,6 +144,10 @@ The **Mini games** tab has five games:
 - **Market prices:** sell prices change every day, from 70% to 150%. The card viewer shows ▲ or ▼.
 - **Set rewards:** finish a pack's set to earn 150 coins for each card in it.
 - **Binder pages:** in Collection, switch between **Grid** and **Binder**. Binder shows 9-pocket pages you can flip through.
+
+
+## Advent calendar 🎄
+The **Advent calendar** tab has 24 doors. One unlocks each day from December 1 to 24, and you can still open missed doors later in December. Prizes include coins, cards, shiny cards, free packs, free boxes of 10 and free wheel spins. **Door 24 holds a Christmas God Pack** (every card epic or better) plus 25,000 coins. Free packs, boxes and the God Pack show up as buttons above your packs on the Open packs page. To change the prizes, edit `PRIZES` at the top of `advent.js`.
 
 ## Your profile (Rewards tab)
 - **Name and avatar:** pick a color and an icon, or use one of your card pictures.
