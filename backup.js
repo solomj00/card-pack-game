@@ -1,8 +1,8 @@
 // =====================================================================
 //  backup.js — Move your game to another device (PC → phone, etc.).
-//  "Save backup file" puts everything in one file: your cards (with their
-//  pictures), your packs, coins, collection and settings.
-//  "Load backup file" on the other device brings it all in.
+//  "Save backup file" puts your cards (with their pictures) and your packs
+//  in one file. Coins, collection and rewards stay on each device.
+//  "Load backup file" on the other device adds the cards and packs.
 //  Nothing is uploaded anywhere: the file goes wherever you send it.
 // =====================================================================
 {
@@ -39,17 +39,17 @@
   }
   const blobToData = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(""); r.readAsDataURL(b); });
   const dataToBlob = (d) => { const [h, b64] = d.split(","), bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: (h.match(/data:(.*?);/) || [])[1] || "image/jpeg" }); };
-  const lsKeys = () => Object.keys(localStorage).filter((k) => k === KEY || k.startsWith(KEY + "-"));
   const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 
   // ---------- Save a backup ----------
   async function makeBackup() {
     G.store();
-    const ls = {}; lsKeys().forEach((k) => (ls[k] = localStorage.getItem(k)));
-    const pics = {};
-    try { for (const [k, v] of Object.entries(await allPictures())) { if (v instanceof Blob) pics[k] = await blobToData(v); else if (typeof v === "string") pics[k] = v; } } catch (e) {}
     const cards = readJSON(KEY + "-cards", []), packs = readJSON(KEY + "-packs", []);
-    const data = { app: APP, v: 1, set: SET.name, t: Date.now(), counts: { cards: cards.length, packs: packs.length, pictures: Object.keys(pics).length, coins: G.save.coins || 0 }, ls, pics };
+    const ls = { [KEY + "-cards"]: JSON.stringify(cards), [KEY + "-packs"]: JSON.stringify(packs) };
+    const used = new Set([...cards.map((c) => c.image), ...packs.map((p) => p.coverImg)].filter((s) => s && s.startsWith("idb:")).map((s) => s.slice(4)));
+    const pics = {};
+    try { for (const [k, v] of Object.entries(await allPictures())) { if (!used.has(k)) continue; if (v instanceof Blob) pics[k] = await blobToData(v); else if (typeof v === "string") pics[k] = v; } } catch (e) {}
+    const data = { app: APP, v: 2, set: SET.name, t: Date.now(), counts: { cards: cards.length, packs: packs.length, pictures: Object.keys(pics).length }, ls, pics };
     return new Blob([JSON.stringify(data)], { type: "application/json" });
   }
   const fileName = () => { const d = new Date(); return `my-card-set-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`; };
@@ -94,11 +94,10 @@
     box.className = "adv-prize bk-ask"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Load backup");
     box.innerHTML = `<div class="adv-pop bk-pop"><small>Backup from ${new Date(data.t).toLocaleDateString()}</small>
       <b>${fmt(c.cards || 0)} card${c.cards === 1 ? "" : "s"} · ${fmt(c.packs || 0)} pack${c.packs === 1 ? "" : "s"}</b>
-      <span>${fmt(c.coins || 0)} coins · ${fmt(c.pictures || 0)} pictures</span>
-      <p class="bk-note">This device has ${fmt(here.cards)} card${here.cards === 1 ? "" : "s"} and ${fmt(here.packs)} pack${here.packs === 1 ? "" : "s"}.</p>
+      <span>${fmt(c.pictures || 0)} pictures</span>
+      <p class="bk-note">This device has ${fmt(here.cards)} card${here.cards === 1 ? "" : "s"} and ${fmt(here.packs)} pack${here.packs === 1 ? "" : "s"}. Cards and packs it already has are skipped. Coins and rewards aren't changed.</p>
       <div class="bk-choices">
-        <button type="button" class="btn" data-mode="add"><span>Add them</span><small>Add the cards and packs. Keep this device's coins and collection.</small></button>
-        <button type="button" class="btn alt" data-mode="replace"><span>Replace everything</span><small>Make this device exactly like the backup: coins, collection and all.</small></button>
+        <button type="button" class="btn" data-mode="add"><span>Add the cards and packs</span></button>
       </div>
       <button type="button" class="btn alt small" data-mode="cancel">Cancel</button></div>`;
     document.body.appendChild(box);
@@ -106,12 +105,6 @@
       const b = e.target.closest("[data-mode]"); if (!b && e.target !== box) return;
       const mode = b ? b.dataset.mode : "cancel";
       if (mode === "cancel") { box.remove(); return; }
-      if (mode === "replace" && !box.dataset.sure) {
-        box.dataset.sure = "1";
-        b.querySelector("span").textContent = "Tap again to replace";
-        b.querySelector("small").textContent = "Everything on this device will be swapped for the backup.";
-        return;
-      }
       box.querySelectorAll("button").forEach((x) => (x.disabled = true));
       b.querySelector("span").textContent = "Loading…";
       try { await load(data, mode); } catch (err) { box.remove(); G.toast("Sorry, that backup couldn't be loaded."); return; }
@@ -122,12 +115,6 @@
   }
   async function load(data, mode) {
     const pics = {}; for (const [k, d] of Object.entries(data.pics || {})) { try { pics[k] = dataToBlob(d); } catch (e) {} }
-    if (mode === "replace") {
-      await putPictures(pics, true);
-      lsKeys().forEach((k) => localStorage.removeItem(k));
-      for (const [k, v] of Object.entries(data.ls)) { if (k === KEY || k.startsWith(KEY + "-")) localStorage.setItem(k, v); }
-      return;
-    }
     // Add: bring in cards and packs this device doesn't have yet (and their pictures)
     const parse = (s, d) => { try { return JSON.parse(s) ?? d; } catch (e) { return d; } };
     const cardsHere = readJSON(KEY + "-cards", []), packsHere = readJSON(KEY + "-packs", []);
@@ -148,9 +135,9 @@
     const cards = readJSON(KEY + "-cards", []).length, packs = readJSON(KEY + "-packs", []).length;
     const canShare = !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.json", { type: "application/json" })] }));
     el.innerHTML = `<div class="panel-head"><div><h2>Move to another device</h2>
-        <p>Your game is saved in this browser only. To play on your phone (or another computer), save a backup file here, send it to the other device, then load it there.</p></div></div>
+        <p>Your cards and packs are saved in this browser only. To get them on your phone (or another computer), save a backup file here, send it to the other device, then load it there. Coins and rewards stay on each device.</p></div></div>
       <div class="bk-steps">
-        <div class="bk-step"><b>1</b><div><h3>On this device</h3><p>Saves your ${fmt(cards)} card${cards === 1 ? "" : "s"}, ${fmt(packs)} pack${packs === 1 ? "" : "s"}, pictures, coins and collection into one file.</p>
+        <div class="bk-step"><b>1</b><div><h3>On this device</h3><p>Saves your ${fmt(cards)} card${cards === 1 ? "" : "s"} and ${fmt(packs)} pack${packs === 1 ? "" : "s"} (with their pictures) into one file.</p>
           <div class="actions">${canShare ? '<button type="button" class="btn" id="bkShare">Send backup…</button>' : ""}<button type="button" class="btn${canShare ? " alt" : ""}" id="bkSave">Save backup file</button></div></div></div>
         <div class="bk-step"><b>2</b><div><h3>Send the file</h3><p>Email it to yourself, put it in Google Drive or OneDrive, or use AirDrop or Nearby Share.</p></div></div>
         <div class="bk-step"><b>3</b><div><h3>On the other device</h3><p>Open this game there, go to <b>Rewards → Move to another device</b>, and load the file.</p>
@@ -168,8 +155,7 @@
   if (loaded) {
     sessionStorage.removeItem(KEY + "-loaded");
     const added = JSON.parse(sessionStorage.getItem(KEY + "-added") || "null"); sessionStorage.removeItem(KEY + "-added");
-    setTimeout(() => G.toast(loaded === "replace" ? "Backup loaded! Everything from your other device is here. 🎉"
-      : `Backup loaded! Added ${added ? added.c : 0} card${added && added.c === 1 ? "" : "s"} and ${added ? added.p : 0} pack${added && added.p === 1 ? "" : "s"}. 🎉`, 6000), 900);
+    setTimeout(() => G.toast(`Backup loaded! Added ${added ? added.c : 0} card${added && added.c === 1 ? "" : "s"} and ${added ? added.p : 0} pack${added && added.p === 1 ? "" : "s"}. 🎉`, 6000), 900);
   }
 
   window.CardBackup = { makeBackup, chooseFile, readFile };

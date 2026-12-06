@@ -161,9 +161,9 @@ The **Advent calendar** tab has 24 doors. One unlocks each day from December 1 t
 
 ## Move to another device
 Your game is saved in the browser on each device. To move it, for example from your PC to your phone:
-1. On the PC, go to **Rewards → Move to another device** and press **Save backup file** (or **Send backup…** on phones). This makes one file with your cards, pictures, packs, coins and collection.
+1. On the PC, go to **Rewards → Move to another device** and press **Save backup file** (or **Send backup…** on phones). This makes one file with your cards, their pictures and your packs. Coins and rewards stay on each device.
 2. Send the file to the other device: email it to yourself, use Google Drive or OneDrive, or AirDrop it.
-3. On the other device, open the game and press **Load backup file**. It's in the same place, and also on the Make cards page. Choose **Add them** to add the cards and packs, or **Replace everything** to copy the whole game.
+3. On the other device, open the game and press **Load backup file**. It's in the same place, and also on the Make cards page. Press **Add the cards and packs**. Any cards and packs the device already has are skipped.
 
 ## Friends
 - **Share picture:** on the results screen, makes a picture of your pull to share or download.
