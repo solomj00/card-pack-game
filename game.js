@@ -584,12 +584,14 @@
     spaceAction = null;
     if (!live().length) {
       $("stage").innerHTML = `<div class="empty-packs">${STEPS(1)}
-        <a class="btn" href="#make">Make your first card</a></div>`;
+        <a class="btn" href="#make">Make your first card</a>
+        <p class="muted small move-hint">Made cards on another device? <button type="button" class="linkish" data-backup-load>Load your backup file</button></p></div>`;
       return;
     }
     if (!allPacks().length) {
       $("stage").innerHTML = `<div class="empty-packs">${STEPS(2)}
-        <a class="btn" href="#build">Build your first pack</a></div>`;
+        <a class="btn" href="#build">Build your first pack</a>
+        <p class="muted small move-hint">Built packs on another device? <button type="button" class="linkish" data-backup-load>Load your backup file</button></p></div>`;
       return;
     }
     const sp = specialPack(), bundle = bundlePacks();

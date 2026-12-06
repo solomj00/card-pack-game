@@ -1523,3 +1523,21 @@ body.bx-lock { overflow: hidden; }
 .advent-box { box-shadow: 0 0 0 2px #5fe0a5 inset !important; }
 @media (max-width: 760px) { .adv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .door-in small { font-size: 9px; } .adv-ic { font-size: 22px; } }
 @media (max-width: 420px) { .adv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* =====================  Move to another device  ===================== */
+.bk-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.bk-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.bk-step > b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font: 800 16px var(--title-font); }
+.bk-step h3 { margin: 4px 0 4px; font: 700 15px var(--title-font); color: #fff; }
+.bk-step p { margin: 0; font-size: 13px; color: var(--muted); }
+.bk-step .actions { justify-content: flex-start; margin: 10px 0 0; }
+.bk-pop { width: min(420px, 94vw); border-color: var(--accent); background: linear-gradient(180deg, #1c2438, #121827); }
+.bk-note { margin: 0; font-size: 13px; color: var(--muted); }
+.bk-choices { display: grid; gap: 8px; width: 100%; }
+.bk-choices .btn { display: grid; gap: 2px; text-align: left; justify-items: start; padding: 12px 14px; }
+.bk-choices .btn small { font-weight: 500; font-size: 12px; opacity: .85; }
+.linkish { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.move-hint { margin-top: 12px; }
+@media (max-width: 860px) { .bk-steps { grid-template-columns: minmax(0, 1fr); } }
+.mk-move { margin: -4px 0 6px; }
+.bk-choices .btn small { text-transform: none; letter-spacing: 0; color: inherit; }

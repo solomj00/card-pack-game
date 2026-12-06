@@ -15,6 +15,7 @@ Double-click `index.html`. It opens in your web browser, and you don't need to i
 | `mart.js` | The trading mart: trader stalls, trade-up machine and trades with friends. |
 | `minigames.js` | Higher or Lower, Memory Match, Card Battle, Scratch Cards. |
 | `advent.js` | The advent calendar. |
+| `backup.js` | Save and load backup files to move your game between devices. |
 | `features.js` | Rarity effects, set rewards, profile, themes, music, showcase, bank, grading, share pictures, gifts. |
 | `games.js` | Mini games: the Wheel Wall. |
 | `extras.js` | Levels, quests, streaks, achievements, card shop and auto-open. |
@@ -156,6 +157,13 @@ The **Advent calendar** tab has 24 doors. One unlocks each day from December 1 t
 - **Best pulls ever:** your 10 rarest pulls.
 - **Bank:** coins in the bank earn 1% interest a day, up to 1,000,000.
 - **Music:** background music, using the **♪ Music** button next to Sound.
+
+
+## Move to another device
+Your game is saved in the browser on each device. To move it, for example from your PC to your phone:
+1. On the PC, go to **Rewards → Move to another device** and press **Save backup file** (or **Send backup…** on phones). This makes one file with your cards, pictures, packs, coins and collection.
+2. Send the file to the other device: email it to yourself, use Google Drive or OneDrive, or AirDrop it.
+3. On the other device, open the game and press **Load backup file**. It's in the same place, and also on the Make cards page. Choose **Add them** to add the cards and packs, or **Replace everything** to copy the whole game.
 
 ## Friends
 - **Share picture:** on the results screen, makes a picture of your pull to share or download.

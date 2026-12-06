@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=42">
+  <link rel="stylesheet" href="style.css?v=44">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -93,6 +93,7 @@
 
         <form class="ws-panel" id="mkForm" autocomplete="off">
           <div class="ws-head"><h2 id="mkTitle">Make a card</h2><button type="button" class="link" id="mkNew">Start fresh</button></div>
+          <p class="mk-move muted small">Already made cards on another device? <button type="button" class="linkish" data-backup-load>Load your backup file</button></p>
           <fieldset><legend>Picture</legend>
             <label class="upload big" id="mkDrop"><input type="file" id="mkFile" accept="image/*" multiple>
               <span id="mkDropT">Choose or drop pictures</span></label>
@@ -313,6 +314,7 @@
         <section class="panel"><div class="panel-head"><div><h2>Best pulls ever</h2><p>Your 10 rarest pulls from packs.</p></div></div><ol class="top-pulls" id="topPulls"></ol></section>
       </div>
       <section class="panel bank" id="bankPanel"></section>
+      <section class="panel move" id="movePanel"></section>
       <div class="rw-top">
         <div class="panel rw-level" id="rwLevel"></div>
         <div class="panel rw-streak" id="rwStreak"></div>
@@ -390,15 +392,16 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=42"></script>
-<script src="game.js?v=42"></script>
-<script src="builder.js?v=42"></script>
-<script src="maker.js?v=42"></script>
-<script src="extras.js?v=42"></script>
-<script src="mart.js?v=42"></script>
-<script src="games.js?v=42"></script>
-<script src="minigames.js?v=42"></script>
-<script src="advent.js?v=42"></script>
-<script src="features.js?v=42"></script>
+<script src="cards.js?v=44"></script>
+<script src="game.js?v=44"></script>
+<script src="builder.js?v=44"></script>
+<script src="maker.js?v=44"></script>
+<script src="extras.js?v=44"></script>
+<script src="mart.js?v=44"></script>
+<script src="games.js?v=44"></script>
+<script src="minigames.js?v=44"></script>
+<script src="advent.js?v=44"></script>
+<script src="features.js?v=44"></script>
+<script src="backup.js?v=44"></script>
 </body>
 </html>
