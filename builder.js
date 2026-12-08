@@ -324,8 +324,9 @@
     $("binder").hidden = view !== "collection";
     $("gamesView").hidden = view !== "games";
     $("adventView").hidden = view !== "advent";
+    $("showView").hidden = view !== "show";
     document.body.dataset.view = view;
-    [["tabPlay", "play"], ["tabMake", "make"], ["tabBuild", "build"], ["tabShop", "shop"], ["tabMart", "mart"], ["tabGames", "games"], ["tabAdvent", "advent"], ["tabRewards", "rewards"], ["tabCollection", "collection"]]
+    [["tabPlay", "play"], ["tabMake", "make"], ["tabBuild", "build"], ["tabShop", "shop"], ["tabMart", "mart"], ["tabGames", "games"], ["tabShow", "show"], ["tabAdvent", "advent"], ["tabRewards", "rewards"], ["tabCollection", "collection"]]
       .forEach(([id, v]) => $(id).setAttribute("aria-current", v === view ? "page" : "false"));
     if (view === "build") { paintControls(); paintMine(); }
     if (view === "make" && window.CardMaker) window.CardMaker.paint();
@@ -358,7 +359,7 @@
     if (location.hash.startsWith("#pack-")) { go("play", false); G.showPackByKey(decodeURIComponent(location.hash.slice(6))); return; }
     goHash();
   };
-  const goHash = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart", "#games": "games", "#advent": "advent" }[location.hash] || "play");
+  const goHash = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart", "#games": "games", "#advent": "advent", "#show": "show" }[location.hash] || "play");
   addEventListener("hashchange", route);
   $("tabPlay").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); go("play"); G.showPicker(); };
   document.querySelector(".logo").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); go("play"); G.showPicker(); };

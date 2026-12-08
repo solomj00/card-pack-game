@@ -14,6 +14,7 @@ Double-click `index.html`. It opens in your web browser, and you don't need to i
 | `maker.js` | The Make-cards tab. |
 | `mart.js` | The trading mart: trader stalls, trade-up machine and trades with friends. |
 | `minigames.js` | Higher or Lower, Memory Match, Card Battle, Scratch Cards. |
+| `show.js` | The Card Show: booths, the showcase contest and your own table. |
 | `advent.js` | The advent calendar. |
 | `backup.js` | Save and load backup files to move your game between devices. |
 | `features.js` | Rarity effects, set rewards, profile, themes, music, showcase, bank, grading, share pictures, gifts. |
@@ -146,6 +147,17 @@ The **Mini games** tab has five games:
 - **Set rewards:** finish a pack's set to earn 150 coins for each card in it.
 - **Binder pages:** in Collection, switch between **Grid** and **Binder**. Binder shows 9-pocket pages you can flip through.
 
+
+
+## Card Show 🎪
+The **Card show** tab is a convention hall full of booths. A new show with new stock opens every 6 hours.
+- **Rare Finds:** buy cards, and look for **DEAL** tags.
+- **Shiny Corner:** buy shiny cards.
+- **Graded Slabs:** buy cards that are already graded (7–10).
+- **We Buy Cards:** Bea pays 2–3× the normal price for cards on her wanted list (spare copies only).
+- **Mystery Repacks:** 300 coins for 3 cards, with at least one rare or better and a 10% shiny chance.
+- **Showcase Contest:** the judges score your 5 showcase cards against 3 rivals. 1st place wins 3,000 coins, 2nd 1,500 and 3rd 750. You get one entry per show.
+- **Your Table:** sell your own cards. Put up to 6 spare cards or shinies out and set your own prices. Shoppers walk by and buy them, even while you're away, and cheaper prices sell faster. **Take back** returns a card to your collection.
 
 ## Advent calendar 🎄
 The **Advent calendar** tab has 24 doors. One unlocks each day from December 1 to 24, and you can still open missed doors later in December. Prizes include coins, cards, shiny cards, free packs, free boxes of 10 and free wheel spins. **Door 24 holds a Christmas God Pack** (every card epic or better) plus 25,000 coins. Free packs, boxes and the God Pack show up as buttons above your packs on the Open packs page. To change the prizes, edit `PRIZES` at the top of `advent.js`.
