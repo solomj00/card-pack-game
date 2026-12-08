@@ -1598,3 +1598,49 @@ body.bx-lock { overflow: hidden; }
 .walker.walk { animation: walk-by 6s linear forwards; }
 @keyframes walk-by { 0% { left: -40px; } 45%, 55% { left: 45%; transform: translateY(-4px); } 100% { left: 105%; } }
 @media (max-width: 520px) { .show-hall { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; gap: 10px; } .show-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
+/* =====================  Card show: a busier hall  ===================== */
+.show-hall { position: relative; display: block; padding: 0 16px 18px; overflow: hidden;
+  background: linear-gradient(180deg, #2a2340 0, #2a2340 86px, transparent 86px),
+    repeating-conic-gradient(#20283b 0 25%, #1a2132 0 50%) 0 0 / 48px 48px; }
+.hall-sign { display: flex; justify-content: center; padding-top: 12px; }
+.hall-sign span { font: 900 clamp(14px, 2.4vw, 22px) var(--title-font); letter-spacing: .12em; color: #ffe38a; padding: 6px 18px; border-radius: 8px;
+  background: #3b1d4f; border: 2px solid #ffcf33; box-shadow: 0 0 18px rgba(255,207,51,.4), inset 0 0 12px rgba(0,0,0,.4); text-shadow: 0 0 10px rgba(255,207,51,.7); }
+.hall-flags { display: flex; justify-content: space-between; margin: 8px -16px 0; height: 18px; border-top: 2px solid rgba(255,255,255,.25); }
+.hall-flags i { width: 14px; height: 16px; background: var(--fc); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; animation: flag 2.4s ease-in-out infinite alternate; }
+.hall-flags i:nth-child(odd) { animation-delay: -1.2s; }
+@keyframes flag { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.hall-pa { margin: 8px 0 0; text-align: center; font-size: 13px; color: #e8e3ff; min-height: 18px; }
+.hall-pa.slide { animation: pa-in .5s ease-out; }
+@keyframes pa-in { from { opacity: 0; transform: translateY(-6px); } }
+.crowd { position: absolute; left: 0; right: 0; top: 120px; bottom: 0; pointer-events: none; z-index: 0; }
+.crowd span { position: absolute; top: var(--y); left: -40px; font-size: 22px; opacity: .55; animation: crowd var(--t) linear var(--dl) infinite; }
+.crowd span:nth-child(even) { animation-direction: reverse; }
+@keyframes crowd { 0% { left: -40px; transform: translateY(0); } 25% { transform: translateY(-3px); } 50% { transform: translateY(0); } 75% { transform: translateY(-3px); } 100% { left: calc(100% + 40px); } }
+.booths { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 12px; }
+.booth { background: linear-gradient(180deg, color-mix(in srgb, var(--bc) 18%, #232b40), #1a2032 70%); }
+.booth-cards { display: flex; justify-content: center; gap: 4px; min-height: 40px; margin-top: 4px; }
+.booth-cards .ph-card { width: 26px; height: 36px; border-radius: 4px; transform: rotate(calc(var(--r, 0) * 1deg)); }
+.booth-cards .ph-card:nth-child(1) { --r: -6; } .booth-cards .ph-card:nth-child(2) { --r: -2; } .booth-cards .ph-card:nth-child(3) { --r: 3; } .booth-cards .ph-card:nth-child(4) { --r: 7; }
+.booth-cards .ph-card i { font-size: 7px; }
+.booth-cards .bags { font-size: 22px; letter-spacing: 2px; }
+.booth-face { margin-top: 4px; }
+.haggle { margin-top: -2px; }
+.haggled { font-style: italic; color: #ffe38a !important; }
+.walker.loop { animation: walk-by 9s linear infinite; }
+.walker.loop.two { animation-delay: -4.5s; animation-duration: 11s; }
+/* Offers and trade requests pop up while you're at the show */
+.show-events { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: grid; gap: 10px; width: min(360px, calc(100vw - 24px)); }
+.ev-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 16px; background: #1f2740; border: 1px solid #ffcf33;
+  box-shadow: 0 14px 30px rgba(0,0,0,.55); animation: ev-in .35s cubic-bezier(.3, 1.5, .5, 1); font-size: 14px; }
+.ev-card.trade { border-color: #5fe0a5; }
+.ev-face { font-size: 32px; line-height: 1; }
+.ev-card small { display: block; color: var(--muted); margin-top: 2px; }
+.ev-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ev-swap { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.ev-swap > span { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.ev-swap > b { font-size: 20px; color: #5fe0a5; }
+.ev-swap small { font-size: 11px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes ev-in { from { opacity: 0; transform: translateY(20px) scale(.9); } }
+@media (max-width: 860px) { .show-events { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@media (max-width: 520px) { .booths { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .show-hall { padding: 0 10px 12px; } }

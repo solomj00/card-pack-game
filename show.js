@@ -62,7 +62,7 @@
 
   // ---------- Your table: shoppers buy while you're away ----------
   // The chance a card sells each 10 minutes depends on how its price compares to its value.
-  const sellChance = (item) => { const c = G.byId(item.id); if (!c) return 0; const ratio = item.price / (item.shiny ? shinyValue(c) : valueOf(c)); return Math.max(.01, Math.min(.5, .5 - (ratio - .5) * .6)); };
+  const sellChance = (item) => { const c = G.byId(item.id); if (!c) return 0; const ratio = item.price / (item.shiny ? shinyValue(c) : valueOf(c)); return Math.max(.06, Math.min(.9, .85 - (ratio - .5) * .7)); };
   const SHOPPERS = ["🧒", "👦", "👧", "🧑", "👩", "👨", "🧓", "👱", "🧑‍🦱", "👩‍🦰"];
   function simulate(quiet) {
     const sh = SH(), now = Date.now();
@@ -78,27 +78,83 @@
     }
     return sold;
   }
-  function sellFromTable(item, quietly) {
+  function sellFromTable(item, quietly, p) {
     const sh = SH(), c = G.byId(item.id); sh.table = sh.table.filter((x) => x !== item);
     G.earn(item.price);
-    sh.log.unshift({ t: Date.now(), id: item.id, price: item.price, shiny: !!item.shiny, who: SHOPPERS[Math.floor(Math.random() * SHOPPERS.length)] }); sh.log.length = Math.min(sh.log.length, 12);
+    sh.log.unshift({ t: Date.now(), id: item.id, price: item.price, shiny: !!item.shiny, who: p ? `${p.face} ${p.name}` : SHOPPERS[Math.floor(Math.random() * SHOPPERS.length)] }); sh.log.length = Math.min(sh.log.length, 12);
     G.emit("sell", { n: 1, coins: item.price });
     G.store();
     if (!quietly && c) { G.toast(`${sh.log[0].who} bought your ${item.shiny ? "shiny " : ""}${esc(c.name)} for ${fmt(item.price)} coins!`); G.sfx.flip(); }
   }
-  // While you're at the show, shoppers wander past your table
-  let liveTimer = null;
-  function liveShoppers() {
+  // ---------- Live at the show: shoppers, offers, trades, announcements ----------
+  const NAMES = ["Kai", "Mia", "Leo", "Zoe", "Max", "Ava", "Sam", "Ivy", "Finn", "Ruby", "Theo", "Nora"];
+  const who = () => ({ face: SHOPPERS[Math.floor(Math.random() * SHOPPERS.length)], name: NAMES[Math.floor(Math.random() * NAMES.length)] });
+  const PA = ["📢 Welcome to the show! Grab a map at the front.", "📢 Showcase contest judges are walking the floor!", "📢 Lost and found: one shiny card sleeve.",
+    "📢 Rico just restocked the mystery repacks!", "📢 Remember: always check the back of the card!", "📢 Snacks are at the back of the hall.",
+    "📢 Bea at We Buy Cards is paying top coins today!", "📢 Gus says: grade 10s are going fast!", "📢 Please don't run in the aisles!"];
+  let events = [], liveTimer = null, ticks = 0, paIdx = 0;
+  function liveLoop() {
     clearInterval(liveTimer);
     liveTimer = setInterval(() => {
       if ($("showView").hidden) { clearInterval(liveTimer); return; }
-      const sh = SH(); if (!sh.table.length) return;
-      const item = sh.table[Math.floor(Math.random() * sh.table.length)];
-      const el = $("showBody").querySelector(".walker");
-      if (el && open === "table") { el.textContent = SHOPPERS[Math.floor(Math.random() * SHOPPERS.length)]; el.classList.remove("walk"); void el.offsetWidth; el.classList.add("walk"); }
-      if (Math.random() < sellChance(item) * .5) { sellFromTable(item, false); paint(); }
-    }, 7000);
+      ticks++;
+      if (ticks % 3 === 0) { paIdx = (paIdx + 1) % PA.length; const p = $("showPA"); if (p) { p.textContent = PA[paIdx]; p.classList.remove("slide"); void p.offsetWidth; p.classList.add("slide"); } }
+      events = events.filter((e) => e.until > Date.now());
+      const sh = SH();
+      // a shopper stops at your table
+      if (sh.table.length && Math.random() < .75) {
+        const item = sh.table[Math.floor(Math.random() * sh.table.length)], ch = sellChance(item), p = who();
+        if (Math.random() < ch * .7) { sellFromTable(item, false, p); paint(); }
+        else if (Math.random() < .6 && !events.some((e) => e.item === item)) {
+          const offer = round5(item.price * (.7 + Math.random() * .25));
+          if (offer < item.price) events.push({ kind: "offer", item, offer, p, until: Date.now() + 30e3 });
+        }
+      }
+      // a collector wants to trade
+      if (ticks % 4 === 0 && Math.random() < .5 && events.filter((e) => e.kind === "trade").length < 1) { const t = makeTrade(); if (t) events.push(t); }
+      paintEvents();
+    }, 4000);
   }
+  function makeTrade() {
+    const mine = G.cards.filter((c) => G.spareNormal(c.id) > 0); if (!mine.length) return null;
+    const give = mine[Math.floor(Math.random() * mine.length)], v = valueOf(give);
+    let pool = G.cards.filter((c) => c.id !== give.id && valueOf(c) >= v * .7 && valueOf(c) <= v * 1.6);
+    if (!pool.length) pool = G.cards.filter((c) => c.id !== give.id); if (!pool.length) return null;
+    const unowned = pool.filter((c) => !S().owned[c.id]);
+    const get = (unowned.length && Math.random() < .7 ? unowned : pool)[Math.floor(Math.random() * (unowned.length && Math.random() < .7 ? unowned : pool).length)];
+    return { kind: "trade", give: give.id, get: get.id, p: who(), until: Date.now() + 40e3 };
+  }
+  function paintEvents() {
+    const box = $("showEvents"); if (!box) return;
+    box.innerHTML = events.map((e, i) => {
+      if (e.kind === "offer") { const c = G.byId(e.item.id); if (!c) return "";
+        return `<div class="ev-card"><span class="ev-face">${e.p.face}</span><div><b>${esc(e.p.name)}</b> wants your ${e.item.shiny ? "shiny " : ""}<b>${esc(c.name)}</b>.
+          <small>“Would you take ${fmt(e.offer)}?” (you asked ${fmt(e.item.price)})</small>
+          <div class="ev-acts"><button type="button" class="btn small" data-ev="${i}" data-yes>Sell for ${G.coinTag(e.offer)}</button><button type="button" class="btn small alt" data-ev="${i}">No thanks</button></div></div></div>`; }
+      const g = G.byId(e.give), t = G.byId(e.get); if (!g || !t) return "";
+      return `<div class="ev-card trade"><span class="ev-face">${e.p.face}</span><div><b>${esc(e.p.name)}</b> wants to trade!
+        <div class="ev-swap"><span>${mini(g)}<small>Your ${esc(g.name)}</small></span><b>⇄</b><span>${mini(t)}<small>${esc(t.name)}${S().owned[t.id] ? "" : " · new!"}</small></span></div>
+        <div class="ev-acts"><button type="button" class="btn small" data-ev="${i}" data-yes>Trade</button><button type="button" class="btn small alt" data-ev="${i}">No thanks</button></div></div></div>`;
+    }).join("");
+  }
+  const mini = (c) => { const r = G.rarityOf(c); return `<span class="ph-card" style="--glow:${esc(r.glow || "#8e9ab0")}">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<b>${esc(c.name.slice(0, 2))}</b>`}<i>${esc(r.symbol)}</i></span>`; };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("#showEvents [data-ev]"); if (!b) return;
+    const ev = events[+b.dataset.ev]; if (!ev) return;
+    events = events.filter((x) => x !== ev);
+    if (b.hasAttribute("data-yes")) {
+      if (ev.kind === "offer" && SH().table.includes(ev.item)) { ev.item.price = ev.offer; sellFromTable(ev.item, false, ev.p); }
+      if (ev.kind === "trade") {
+        const s = S(), g = G.byId(ev.give), t = G.byId(ev.get);
+        if (g && t && G.spareNormal(g.id) > 0) {
+          s.owned[g.id]--; s.owned[t.id] = (s.owned[t.id] || 0) + 1; s.best = Math.max(s.best, G.rank(t.rarity));
+          G.store(); G.renderBinder(); G.emit("trade", {});
+          G.toast(`You traded your ${esc(g.name)} for ${esc(ev.p.name)}'s ${esc(t.name)}! 🤝`); G.sfx.flip();
+        } else G.toast("You don't have a spare copy of that card any more.");
+      }
+    }
+    paintEvents(); paint();
+  });
 
   // ---------- Painting ----------
   const clock = () => { const ms = showEnds() - Date.now(), h = Math.floor(ms / 3600e3), m = Math.floor((ms % 3600e3) / 60e3); return `${h}h ${m}m`; };
@@ -109,9 +165,15 @@
     $("showTop").innerHTML = `<div><h2>Card Show 🎪</h2><p>Walk the booths, buy and sell, and enter the showcase contest. A new show with new stock opens every ${SHOW_HOURS} hours.</p></div>
       <div class="adv-stats"><span>This show ends in <b>${clock()}</b></span><span>Coins <b>${fmt(S().coins || 0)}</b></span></div>`;
     if (!st) { $("showBody").innerHTML = `<p class="muted">The show needs cards! <a href="#make">Make some cards</a> first.</p>`; return; }
-    $("showHall").innerHTML = BOOTHS.map((b) => `<button type="button" class="booth${open === b.id ? " here" : ""}" data-booth="${b.id}" style="--bc:${b.color}">
+    const onTable = { rare: st.rare.map((x) => x.id), shiny: st.shiny.map((x) => x.id), slabs: st.slabs.map((x) => x.id), buy: st.wants.map((x) => x.id), table: SH().table.map((x) => x.id) };
+    $("showHall").innerHTML = `<div class="hall-sign" aria-hidden="true"><span>★ ${esc(SET.name.toUpperCase())} CARD SHOW ★</span></div>
+      <div class="hall-flags" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="--fc:${["#ff2e7e", "#ffcf33", "#3a7bff", "#5fe0a5", "#b56cff"][i % 5]}"></i>`).join("")}</div>
+      <p class="hall-pa" id="showPA">${PA[paIdx]}</p>
+      <div class="crowd" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<span style="--y:${8 + (i % 3) * 33}%;--t:${14 + (i * 7) % 13}s;--dl:${-i * 2.3}s;--dir:${i % 2 ? -1 : 1}">${SHOPPERS[i % SHOPPERS.length]}</span>`).join("")}</div>
+      <div class="booths">` + BOOTHS.map((b) => `<button type="button" class="booth${open === b.id ? " here" : ""}" data-booth="${b.id}" style="--bc:${b.color}">
         <span class="booth-banner">${esc(b.name)}</span><span class="booth-face" aria-hidden="true">${b.face}</span>
-        <span class="booth-table"></span><small>${esc(b.tag)}</small>${b.id === "table" && SH().table.length ? `<em class="booth-count">${SH().table.length} for sale</em>` : ""}</button>`).join("");
+        <span class="booth-cards" aria-hidden="true">${(onTable[b.id] || []).slice(0, 4).map((id) => { const c = G.byId(id); return c ? mini(c) : ""; }).join("") || (b.id === "repack" ? "<span class=bags>🛍️🛍️🛍️</span>" : b.id === "contest" ? "<span class=bags>🥇🥈🥉</span>" : "")}</span>
+        <span class="booth-table"></span><small>${esc(b.tag)}</small>${b.id === "table" && SH().table.length ? `<em class="booth-count">${SH().table.length} for sale</em>` : ""}</button>`).join("") + `</div>`;
     if (!open) { $("showBody").innerHTML = `<p class="show-hint">👆 Tap a booth to walk over to it.</p>`; return; }
     const b = BOOTHS.find((x) => x.id === open), sh = SH();
     const head = `<div class="bt-head" style="--bc:${b.color}"><span class="booth-face">${b.face}</span><div><h3>${esc(b.name)}</h3><p class="muted">${esc(b.who)}: “${esc(greeting(b.id))}”</p></div></div>`;
@@ -119,13 +181,13 @@
     const shelf = (items, render) => `<div class="show-shelf">${items.map(render).join("")}</div>`;
     if (open === "rare") body = shelf(st.rare, (x, i) => { const c = G.byId(x.id), k = "rare" + i, done = sh.bought[k];
       return `<div class="show-item">${thumb(c)}${x.deal ? '<span class="deal-tag">DEAL</span>' : ""}<b>${esc(c.name)}</b><small>Shop price ${fmt(valueOf(c))}</small>
-        <button type="button" class="btn small" data-buy="${k}" ${done ? "disabled" : ""}>${done ? "Sold out" : "Buy · " + G.coinTag(x.price)}</button></div>`; });
+        <button type="button" class="btn small" data-buy="${k}" ${done ? "disabled" : ""}>${done ? "Sold out" : "Buy · " + G.coinTag(price(k, x))}</button>${haggleBtn(k, done)}</div>`; });
     else if (open === "shiny") body = shelf(st.shiny, (x, i) => { const c = G.byId(x.id), k = "shiny" + i, done = sh.bought[k];
       return `<div class="show-item">${thumb({ ...c, shiny: true }, "shiny")}<b>✦ ${esc(c.name)}</b><small>${esc(G.rarityOf(c).label)} · shiny</small>
-        <button type="button" class="btn small shiny-btn" data-buy="${k}" ${done ? "disabled" : ""}>${done ? "Sold out" : "Buy · " + G.coinTag(x.price)}</button></div>`; });
+        <button type="button" class="btn small shiny-btn" data-buy="${k}" ${done ? "disabled" : ""}>${done ? "Sold out" : "Buy · " + G.coinTag(price(k, x))}</button>${haggleBtn(k, done)}</div>`; });
     else if (open === "slabs") body = shelf(st.slabs, (x, i) => { const c = G.byId(x.id), k = "slab" + i, done = sh.bought[k];
       return `<div class="show-item slab">${thumb(c)}<span class="slab-grade${x.grade === 10 ? " ten" : ""}">Grade ${x.grade}</span><b>${esc(c.name)}</b><small>${esc(G.rarityOf(c).label)}</small>
-        <button type="button" class="btn small" data-buy="${k}" ${done ? "disabled" : ""}>${done ? "Sold out" : "Buy · " + G.coinTag(x.price)}</button></div>`; });
+        <button type="button" class="btn small" data-buy="${k}" ${done ? "disabled" : ""}>${done ? "Sold out" : "Buy · " + G.coinTag(price(k, x))}</button>${haggleBtn(k, done)}</div>`; });
     else if (open === "buy") body = `<p class="muted">Bea pays extra for these. She'll buy one of each per show, and only your spare copies (you keep at least one).</p>` + shelf(st.wants, (x, i) => {
       const c = G.byId(x.id), k = "want" + i, done = sh.sold[k], spare = G.spareNormal(c.id);
       return `<div class="show-item">${thumb(c)}<b>${esc(c.name)}</b><small>You have ${S().owned[c.id] || 0} · normal price ${fmt(G.sellValue(c))}</small>
@@ -136,6 +198,22 @@
     else if (open === "table") body = tableHTML();
     $("showBody").innerHTML = head + body;
     wire();
+  }
+  // Haggling: one try per card per show
+  const price = (k, x) => { const h = SH().haggled[k]; return typeof h === "number" ? h : x.price; };
+  const haggleBtn = (k, done) => { const h = SH().haggled[k]; return done ? "" : h === undefined ? `<button type="button" class="btn small alt haggle" data-haggle="${k}">💬 Haggle</button>`
+    : `<small class="haggled">${h === "no" ? "“Price is firm, sorry.”" : "“Okay, deal!” 🤝"}</small>`; };
+  function haggle(k) {
+    const st = stock(), sh = SH(); if (sh.haggled[k] !== undefined) return;
+    const [list, i] = k.startsWith("rare") ? [st.rare, +k.slice(4)] : k.startsWith("shiny") ? [st.shiny, +k.slice(5)] : [st.slabs, +k.slice(4)];
+    const x = list[i]; if (!x) return;
+    const roll = Math.random();
+    sh.haggled[k] = roll < .45 ? round5(x.price * (.8 + Math.random() * .08)) : roll < .8 ? round5(x.price * .92) : "no";
+    if (typeof sh.haggled[k] === "number" && sh.haggled[k] >= x.price) sh.haggled[k] = Math.max(5, x.price - 5);
+    G.store();
+    G.toast(sh.haggled[k] === "no" ? "The vendor shakes their head. Price is firm!" : `The vendor knocks it down to ${fmt(sh.haggled[k])} coins! 🤝`);
+    G.tone(sh.haggled[k] === "no" ? 300 : 700, 0, .1, "triangle", .05);
+    paint();
   }
   const greeting = (id) => ({ rare: "Got some good ones today. Prices are fair, I promise!", shiny: "Ooh, look how they sparkle!", slabs: "Every one of these is graded and sealed.",
     buy: "I'm hunting for these cards. I'll pay well!", repack: "What's inside? Nobody knows… not even me.", contest: "Show us your 5 best cards and we'll score them!",
@@ -177,7 +255,7 @@
     const sh = SH(), slots = sh.table;
     const pickable = G.cards.filter((c) => G.spareNormal(c.id) - slots.filter((x) => x.id === c.id && !x.shiny).length > 0 || G.shinyOf(c.id) - slots.filter((x) => x.id === c.id && x.shiny).length > 0);
     return `<div class="my-table">
-        <div class="walker-lane" aria-hidden="true"><span class="walker">🧒</span></div>
+        <div class="walker-lane" aria-hidden="true"><span class="walker loop">🧒</span><span class="walker loop two">👩</span></div>
         <p class="muted">Cards on your table are set aside until they sell or you take them back. Cheaper prices sell faster. Shoppers keep buying while you're away (up to ${SHOW_HOURS} hours).</p>
         <div class="show-shelf">${slots.map((x, i) => { const c = G.byId(x.id); if (!c) return ""; const v = x.shiny ? shinyValue(c) : valueOf(c), ch = sellChance(x);
           return `<div class="show-item on-table">${thumb({ ...c, shiny: !!x.shiny }, x.shiny ? "shiny" : "")}<b>${x.shiny ? "✦ " : ""}${esc(c.name)}</b>
@@ -220,7 +298,7 @@
     const st = stock(), sh = SH(); if (sh.bought[k]) return;
     const [list, i] = k.startsWith("rare") ? [st.rare, +k.slice(4)] : k.startsWith("shiny") ? [st.shiny, +k.slice(5)] : [st.slabs, +k.slice(4)];
     const x = list[i], c = x && G.byId(x.id); if (!c) return;
-    if (!G.spend(x.price)) { G.toast("Not enough coins."); return; }
+    if (!G.spend(price(k, x))) { G.toast("Not enough coins."); return; }
     const shiny = k.startsWith("shiny");
     give(c, shiny, x.grade); sh.bought[k] = Date.now();
     G.store(); G.renderBinder(); G.emit("buy", { id: c.id });
@@ -259,6 +337,7 @@
   function wire() {
     const body = $("showBody");
     body.querySelectorAll("[data-buy]").forEach((b) => (b.onclick = () => buy(b.dataset.buy)));
+    body.querySelectorAll("[data-haggle]").forEach((b) => (b.onclick = () => haggle(b.dataset.haggle)));
     body.querySelectorAll("[data-sellwant]").forEach((b) => (b.onclick = () => sellWant(b.dataset.sellwant)));
     if ($("repackBuy")) $("repackBuy").onclick = buyRepack;
     if ($("contestGo")) $("contestGo").onclick = enterContest;
@@ -272,11 +351,11 @@
   $("showHall").addEventListener("click", (e) => {
     const b = e.target.closest("[data-booth]"); if (!b) return;
     open = b.dataset.booth; G.tone(520, 0, .06, "sine", .05);
-    paint(); if (open === "table") liveShoppers();
+    paint();
     setTimeout(() => $("showBody").scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
   });
 
-  new MutationObserver(() => { if (!$("showView").hidden) { simulate(false); paint(); liveShoppers(); } }).observe($("showView"), { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(() => { if (!$("showView").hidden) { simulate(false); paint(); paintEvents(); liveLoop(); } }).observe($("showView"), { attributes: true, attributeFilter: ["hidden"] });
   G.on("pictures", paint);
   setTimeout(() => simulate(false), 2500);
   setInterval(() => { if (!$("showView").hidden) paint(); else simulate(false); }, 60e3);

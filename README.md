@@ -157,7 +157,10 @@ The **Card show** tab is a convention hall full of booths. A new show with new s
 - **We Buy Cards:** Bea pays 2–3× the normal price for cards on her wanted list (spare copies only).
 - **Mystery Repacks:** 300 coins for 3 cards, with at least one rare or better and a 10% shiny chance.
 - **Showcase Contest:** the judges score your 5 showcase cards against 3 rivals. 1st place wins 3,000 coins, 2nd 1,500 and 3rd 750. You get one entry per show.
-- **Your Table:** sell your own cards. Put up to 6 spare cards or shinies out and set your own prices. Shoppers walk by and buy them, even while you're away, and cheaper prices sell faster. **Take back** returns a card to your collection.
+- **The hall:** a show banner, flags, a crowd walking the aisles, cards laid out on each booth's table, and announcements over the speaker.
+- **Haggling:** tap **💬 Haggle** on any card for sale. The vendor might knock the price down, or say the price is firm. You get one try per card per show.
+- **Offers and trades:** while you're at the show, shoppers walk up to make offers on your table's cards ("Would you take 240?"), and collectors ask to trade one of their cards for one of your spares. Accept or say no thanks.
+- **Your Table:** sell your own cards. Shoppers now buy much more often. Put up to 6 spare cards or shinies out and set your own prices. Shoppers walk by and buy them, even while you're away, and cheaper prices sell faster. **Take back** returns a card to your collection.
 
 ## Advent calendar 🎄
 The **Advent calendar** tab has 24 doors. One unlocks each day from December 1 to 24, and you can still open missed doors later in December. Prizes include coins, cards, shiny cards, free packs, free boxes of 10 and free wheel spins. **Door 24 holds a Christmas God Pack** (every card epic or better) plus 25,000 coins. Free packs, boxes and the God Pack show up as buttons above your packs on the Open packs page. To change the prizes, edit `PRIZES` at the top of `advent.js`.
