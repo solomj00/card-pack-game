@@ -29,6 +29,16 @@
     : (typeof PACK !== "undefined" && PACK.length) ? [{ name: (SET.packName || "BOOSTER"), color: (SET.packColor || "#ffc929"), slots: PACK }]
     : [];
 
+  // Players (profiles) on this computer. Cards, packs and pictures are shared by everyone;
+  // each player has their own save (coins, collection, rewards). The first player uses the
+  // original save, so nobody loses progress.
+  const PROFILES_KEY = SET.saveKey + "-profiles";
+  let profiles = { list: [{ id: "p1" }], current: "p1" };
+  try { const pr = JSON.parse(localStorage.getItem(PROFILES_KEY)); if (pr && Array.isArray(pr.list) && pr.list.length) profiles = pr; } catch (e) {}
+  if (!profiles.list.some((p) => p.id === profiles.current)) profiles.current = profiles.list[0].id;
+  const saveKeyFor = (id) => (id === "p1" ? SET.saveKey : SET.saveKey + "@" + id);
+  const SAVE_KEY = saveKeyFor(profiles.current);
+
   // Maker mode: the person who makes the set. Everyone else plays with the published set.
   // Turn it on once with a link ending in ?maker (turn it off with ?player).
   (() => { try {
@@ -180,7 +190,7 @@
 
   // ---------- Saving ----------
   let save = { packs: 0, owned: {}, best: -1 };
-  try { const s = JSON.parse(localStorage.getItem(SET.saveKey)); if (s && s.owned) save = s; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.owned) save = s; } catch (e) {}
   save.hits = Array.isArray(save.hits) ? save.hits : [];
   // A new built-in set (SET.version changed): old pulls of built-in cards no longer match, so clear
   // them. Cards made on the "Make cards" tab (ids starting with "c") are kept.
@@ -190,7 +200,7 @@
     save.hits = save.hits.filter((h) => keep(h.id));
     save.counts = {}; save.best = -1; save.packs = 0;
     save.setVersion = SET.version || 1;
-    try { localStorage.setItem(SET.saveKey, JSON.stringify(save)); } catch (e) {}
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
   }
   save.counts = save.counts && typeof save.counts === "object" ? save.counts : {};
   // Coins (see COINS in cards.js). null = coins are switched off and packs are free.
@@ -204,7 +214,7 @@
     save.counts = counts;
     save.best = Math.max(-1, ...Object.keys(save.owned).map((id) => byId(id)).filter(Boolean).map((c) => rank(c.rarity)));
     save.rarities = RARITY_KEYS.join();
-    try { localStorage.setItem(SET.saveKey, JSON.stringify(save)); } catch (e) {}
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
   }
   const store = () => {
     if (typeof ensure === "function") ensure();
@@ -212,7 +222,7 @@
     if (save.grades) for (const id in save.grades) if (!save.owned[id]) delete save.grades[id];
     if (save.shinyGrades) for (const id in save.shinyGrades) if (!save.shiny || !save.shiny[id]) delete save.shinyGrades[id];
     if (save.fav) save.fav = save.fav.filter((id) => save.owned[id]);
-    try { localStorage.setItem(SET.saveKey, JSON.stringify(save)); } catch (e) {}
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
   };
 
   // ---------- Apply set settings ----------
@@ -1499,7 +1509,7 @@
     RARITIES, RARITY_KEYS, TYPES, esc, rank, weightOf, poolFor, resolveRank, packFace, packAttrs, cardHTML, byId,
     get cards() { return live(); },
     get myCards() { return myCards; },
-    get useSamples() { return useSamples; }, playerMode, isMaker, publishedCount,
+    get useSamples() { return useSamples; }, profiles, PROFILES_KEY, saveKeyFor, SAVE_KEY, playerMode, isMaker, publishedCount,
     get builtInCount() { return BUILT_IN; },
     saveMyCards(list) {
       myCards = list; syncCards(); renderBinder();

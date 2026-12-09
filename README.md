@@ -17,6 +17,7 @@ Double-click `index.html`. It opens in your web browser, and you don't need to i
 | `show.js` | The Card Show: booths, the showcase contest and your own table. |
 | `advent.js` | The advent calendar. |
 | `backup.js` | Save and load backup files to move your game between devices. |
+| `profiles.js` | Several players on one computer. |
 | `features.js` | Rarity effects, set rewards, profile, themes, music, showcase, bank, grading, share pictures, gifts. |
 | `games.js` | Mini games: the Wheel Wall. |
 | `extras.js` | Levels, quests, streaks, achievements, card shop and auto-open. |
@@ -179,6 +180,13 @@ The **Advent calendar** tab has 24 doors. One unlocks each day from December 1 t
 - **Maker mode:** open the site with `?maker` at the end, for example `https://solomj00.github.io/card-pack-game/?maker`. That browser then shows **Make cards** and **Build a pack**. To go back to player view, use `?player`.
 - **Publishing:** in maker mode, go to **Build a pack → Share your set with everyone** and press **Make my publish file**. Then turn that file into the live set with `python3 tools/publish.py publish-my-set-....json`. This writes `published.js` and `set/img/`. Commit and push both.
 - **Players:** once a set is published, everyone else gets player mode. They open your packs and can collect, trade, play the games and visit the show, but they can't make cards or packs.
+
+
+## Players on one computer
+Several people can play on the same computer. Tap your name at the bottom of the sidebar (or your picture at the top on a phone) to open **Who's playing?**, where you can switch players or **Add player**.
+- **Shared by everyone:** the cards, packs and pictures. A pack you build shows up for every player.
+- **Separate for each player:** coins, collection, rewards, quests, advent doors, bank, showcase and everything else.
+- When there's more than one player, **Who's playing?** pops up each time the game is opened. **Delete a player** removes another player's save. You can't delete the player who's currently playing.
 
 ## Move to another device
 Your game is saved in the browser on each device. To move it, for example from your PC to your phone:
