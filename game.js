@@ -403,6 +403,15 @@
     $("coinBal").textContent = fmt(save.coins);
     const left = freeWait(), btn = $("freeCoins");
     btn.classList.toggle("wait", left > 0);
+    // A big "free spin ready" button at the top of every page, so it's never hidden
+    let top = $("spinReady");
+    if (!top) {
+      top = document.createElement("button"); top.type = "button"; top.id = "spinReady"; top.className = "spin-ready";
+      top.innerHTML = `<i class="wheel-ic" aria-hidden="true"></i><span><b>Free spin ready!</b><small>Tap to spin the prize wheel</small></span>`;
+      top.onclick = () => $("freeCoins").click();
+      const main = document.querySelector(".main"); if (main) main.prepend(top);
+    }
+    top.hidden = left > 0;
     if (left <= 0) { btn.disabled = false; btn.innerHTML = `<i class="wheel-ic" aria-hidden="true"></i><span class="lbl-long">Spin the wheel</span><span class="lbl-short">Spin</span>`; }
     else {
       const mins = Math.ceil(left / 60e3), h = Math.floor(mins / 60), m = mins % 60;
@@ -539,6 +548,7 @@
     if (b.dataset.act === "sell") sellDupes();
   });
   $("freeCoins").onclick = claimFree;
+  setInterval(renderWallet, 30e3);
   setInterval(renderWallet, 30e3);
 
   // The rarest cards a pack can give (its "best hits")
