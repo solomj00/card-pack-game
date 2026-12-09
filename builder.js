@@ -314,6 +314,7 @@
 
   // ---------- Switching between "Open packs", "Make cards" and "Build a pack" ----------
   function go(view, render = true) {
+    if (G.playerMode && (view === "make" || view === "build")) view = "play";   // players only open packs
     const play = view === "play";
     $("workshop").hidden = view !== "build";
     $("shopView").hidden = view !== "shop";
@@ -367,6 +368,7 @@
   // Nothing to open yet? Start where the player needs to go next.
   // (the other scripts load after this file, so wait until they all have)
   const firstRoute = () => {
+    if (G.playerMode) { if (!location.hash || location.hash === "#make" || location.hash === "#build") location.hash = "#play"; else route(); return; }
     const noPacks = !G.myPacks.length && !(typeof PACKS !== "undefined" && PACKS.length);
     if (!location.hash && !G.cards.length) location.hash = "#make";
     else if (!location.hash && noPacks) location.hash = "#build";

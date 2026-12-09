@@ -29,6 +29,19 @@
     : (typeof PACK !== "undefined" && PACK.length) ? [{ name: (SET.packName || "BOOSTER"), color: (SET.packColor || "#ffc929"), slots: PACK }]
     : [];
 
+  // Maker mode: the person who makes the set. Everyone else plays with the published set.
+  // Turn it on once with a link ending in ?maker (turn it off with ?player).
+  (() => { try {
+    const q = location.search;
+    if (/[?&]maker\b/.test(q)) localStorage.setItem(SET.saveKey + "-maker", "on");
+    if (/[?&]player\b/.test(q)) localStorage.removeItem(SET.saveKey + "-maker");
+  } catch (e) {} })();
+  const publishedCount = typeof PUBLISHED !== "undefined" ? PUBLISHED.cards.length : 0;
+  const isMaker = (() => { try { return localStorage.getItem(SET.saveKey + "-maker") === "on"; } catch (e) { return false; } })();
+  const playerMode = publishedCount > 0 && !isMaker;
+  document.documentElement.classList.toggle("player-mode", playerMode);
+  document.documentElement.classList.toggle("maker-mode", isMaker);
+
   // Packs made in the Build-a-pack workshop (saved in this browser)
   // =================== Picture storage ===================
   // Pictures are big, and the browser's normal storage only holds about 5 MB, so pictures
@@ -90,7 +103,7 @@
   const storageFail = (e) => { console.error(e); toast("Couldn't save the picture. Your browser may be in private mode or out of space."); };
 
   let myPacks = [];
-  try { const p = JSON.parse(localStorage.getItem(SET.saveKey + "-packs")); if (Array.isArray(p)) myPacks = p; } catch (e) {}
+  try { const p = JSON.parse(localStorage.getItem(SET.saveKey + "-packs")); if (Array.isArray(p) && !playerMode) myPacks = p; } catch (e) {}
   const fixSlots = (list) => list.forEach((p) => (p.slots || []).forEach((s) => { s.min = norm(s.min); }));
   fixSlots(PACK_LIST);
   if (myPacks.some((p) => (p.slots || []).some((s) => !RARITIES[s.min]))) {
@@ -117,15 +130,16 @@
     specialCache = { sig, pack };
     return pack;
   }
-  const allPacks = () => { const sp = specialPack(); return PACK_LIST.concat(myPacks, sp ? [sp] : []); };
+  const allPacks = () => { const sp = specialPack(), mine = new Set(myPacks.map((p) => String(p.id || p.name)));
+    return PACK_LIST.filter((p) => !mine.has(String(p.id || p.name))).concat(myPacks, sp ? [sp] : []); };
   const endOfDay = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime(); };
 
   // Give every card an id (its position in the list)
-  CARDS.forEach((card, i) => { card.id = i; card.rarity = norm(card.rarity); });
+  CARDS.forEach((card, i) => { if (card.id == null) card.id = i; card.rarity = norm(card.rarity); });   // published cards keep their own ids
 
   // Cards made on the "Make cards" tab (saved in this browser). Their ids start with "c".
   let myCards = [];
-  try { const c = JSON.parse(localStorage.getItem(SET.saveKey + "-cards")); if (Array.isArray(c)) myCards = c; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem(SET.saveKey + "-cards")); if (Array.isArray(c) && !playerMode) myCards = c; } catch (e) {}
   const BUILT_IN = CARDS.length;
   if (myCards.some((c) => !RARITIES[c.rarity])) {
     myCards.forEach((c) => { c.rarity = norm(c.rarity); });
@@ -134,7 +148,13 @@
   // Until the pictures load, keep each "idb:" note aside so nothing tries to show it as a picture
   myCards.forEach((c) => { if ((c.image || "").startsWith("idb:")) { c._img = c.image; c.image = ""; } });
   myPacks.forEach((p) => { if ((p.coverImg || "").startsWith("idb:")) { p._img = p.coverImg; p.coverImg = ""; } });
-  const syncCards = () => { CARDS.length = BUILT_IN; myCards.forEach((c) => { c.custom = true; CARDS.push(c); }); };
+  // The maker's own copy of a published card replaces the published one (no doubles)
+  const BASE = CARDS.slice();
+  const syncCards = () => {
+    const mine = new Set(myCards.map((c) => String(c.id)));
+    CARDS.length = 0; BASE.forEach((c) => { if (!mine.has(String(c.id))) CARDS.push(c); });
+    myCards.forEach((c) => { c.custom = true; CARDS.push(c); });
+  };
   syncCards();
   // Load saved pictures, then move any pictures still kept in normal storage over to IndexedDB
   const picsReady = (async () => {
@@ -1479,7 +1499,7 @@
     RARITIES, RARITY_KEYS, TYPES, esc, rank, weightOf, poolFor, resolveRank, packFace, packAttrs, cardHTML, byId,
     get cards() { return live(); },
     get myCards() { return myCards; },
-    get useSamples() { return useSamples; },
+    get useSamples() { return useSamples; }, playerMode, isMaker, publishedCount,
     get builtInCount() { return BUILT_IN; },
     saveMyCards(list) {
       myCards = list; syncCards(); renderBinder();

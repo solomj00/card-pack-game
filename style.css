@@ -1660,3 +1660,11 @@ body.bx-lock { overflow: hidden; }
   .side { overflow-y: auto; gap: 18px; scrollbar-width: thin; }
   @media (max-height: 820px) { .me-chip { display: none; } .side .tab { padding-top: 7px; padding-bottom: 7px; } }
 }
+
+/* =====================  Maker mode / player mode  ===================== */
+.player-mode #tabMake, .player-mode #tabBuild, .player-mode #movePanel, .player-mode .mk-move, .player-mode .move-hint { display: none !important; }
+.mode-chip { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255,207,51,.1); border: 1px solid rgba(255,207,51,.4); font-size: 13px; }
+.mode-chip b { color: #ffe38a; }
+.mode-chip a { color: var(--muted); font-size: 12px; }
+.publish-panel { margin: 0 0 18px; border-color: rgba(95,224,165,.45); background: linear-gradient(180deg, rgba(31,122,77,.18), transparent); }
+.publish-panel a { color: #8dffc4; }

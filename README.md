@@ -174,6 +174,12 @@ The **Advent calendar** tab has 24 doors. One unlocks each day from December 1 t
 - **Music:** background music, using the **♪ Music** button next to Sound.
 
 
+
+## Maker mode and publishing your set
+- **Maker mode:** open the site with `?maker` at the end, for example `https://solomj00.github.io/card-pack-game/?maker`. That browser then shows **Make cards** and **Build a pack**. To go back to player view, use `?player`.
+- **Publishing:** in maker mode, go to **Build a pack → Share your set with everyone** and press **Make my publish file**. Then turn that file into the live set with `python3 tools/publish.py publish-my-set-....json`. This writes `published.js` and `set/img/`. Commit and push both.
+- **Players:** once a set is published, everyone else gets player mode. They open your packs and can collect, trade, play the games and visit the show, but they can't make cards or packs.
+
 ## Move to another device
 Your game is saved in the browser on each device. To move it, for example from your PC to your phone:
 1. On the PC, go to **Rewards → Move to another device** and press **Save backup file** (or **Send backup…** on phones). This makes one file with your cards, their pictures and your packs. Coins and rewards stay on each device.
