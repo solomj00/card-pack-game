@@ -324,6 +324,7 @@
     const play = view === "play";
     $("workshop").hidden = view !== "build";
     $("shopView").hidden = view !== "shop";
+    $("productsPanel").hidden = view !== "shop";
     $("rewardsView").hidden = view !== "rewards";
     $("martView").hidden = view !== "mart";
     $("maker").hidden = view !== "make";

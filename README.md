@@ -14,6 +14,7 @@ Double-click `index.html`. It opens in your web browser, and you don't need to i
 | `maker.js` | The Make-cards tab. |
 | `mart.js` | The trading mart: trader stalls, trade-up machine and trades with friends. |
 | `minigames.js` | Higher or Lower, Memory Match, Card Battle, Scratch Cards. |
+| `products.js` | Products in the Card shop: sealed products, charms and collector gear. |
 | `show.js` | The Card Show: booths, the showcase contest and your own table. |
 | `advent.js` | The advent calendar. |
 | `backup.js` | Save and load backup files to move your game between devices. |
@@ -151,6 +152,14 @@ The **Mini games** tab has five games:
 - **Binder pages:** in Collection, switch between **Grid** and **Binder**. Binder shows 9-pocket pages you can flip through.
 
 
+
+
+## Products (Card shop)
+The top of the **Card shop** has **Products** to buy with coins:
+- **Sealed products:** Booster Bundle (6 packs, 220), Collector Tin (4 packs + a guaranteed Epic or better card, 400), Elite Box (9 packs + a guaranteed Legendary card + Elite sleeves, 900), Mega Mystery Box (2 boxes of 10 + a 15% God Pack chance, 1,600) and Premium Collection (12 packs + a guaranteed shiny Exotic or better card, 3,500). Free packs and boxes go to the top of the Open packs page.
+- **Charms:** Lucky Coin (2× luck for your next 5 packs, 300) and Shiny Charm (2× shiny chance for your next 10 packs, 500).
+- **Collector gear:** card sleeves (the back of your cards when you open packs), playmats (behind the pack opening) and binders (Collection → Binder view). Buy one once, then switch between the ones you own any time.
+To change prices or add products, edit the lists at the top of `products.js`.
 
 ## Card Show 🎪
 The **Card show** tab is a convention hall full of booths. A new show with new stock opens every 6 hours.

@@ -817,11 +817,16 @@
     const shinyGod = god && (forceGod === "shiny" || Math.random() < SHINY_GOD_SHARE);
     forceGod = false;
     if (god) slots = slots.map(() => ({ min: RARITY_KEYS[Math.min(RARITY_KEYS.length - 1, HIT_RANK)] }));
-    const pulls = slots.map((slot) => pull(slot.min, pool, god ? 3 : packDef.luck || 1)).filter(Boolean)
+    // Charms from the shop: a Lucky Coin doubles luck, a Shiny Charm doubles the shiny chance (each for a few packs)
+    const charms = save.charms = save.charms || {};
+    const luckBoost = charms.luck > 0 ? 2 : 1, shinyBoost = charms.shiny > 0 ? 2 : 1;
+    if (charms.luck > 0) charms.luck--;
+    if (charms.shiny > 0) charms.shiny--;
+    const pulls = slots.map((slot) => pull(slot.min, pool, god ? 3 : (packDef.luck || 1) * luckBoost)).filter(Boolean)
       .sort((a, b) => rank(a.rarity) - rank(b.rarity));
     // Shiny God Pack: every card is shiny. Otherwise about 1 in 5 packs has one shiny card.
     if (shinyGod) pulls.forEach((c, k) => { pulls[k] = { ...c, shiny: true }; });
-    else if (pulls.length && Math.random() < shinyChance(packDef)) { const k = Math.floor(Math.random() * pulls.length); pulls[k] = { ...pulls[k], shiny: true }; }
+    else if (pulls.length && Math.random() < Math.min(1, shinyChance(packDef) * shinyBoost)) { const k = Math.floor(Math.random() * pulls.length); pulls[k] = { ...pulls[k], shiny: true }; }
     // Graded pack: every card comes out already graded (and graded cards are worth more)
     if (packDef.graded) pulls.forEach((c, k) => {
       let roll = Math.random() * PACK_GRADES.reduce((t, x) => t + x[1], 0), gr = 5;
