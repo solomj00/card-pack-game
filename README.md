@@ -136,6 +136,7 @@ The **Mini games** tab has five games:
 
 ## Packs, cards and collecting
 - **God packs:** about 1 in 500 packs makes every card epic or better.
+- **Shiny God Packs:** 1 in 10 god packs (about 1 in 5,000 packs) is a Shiny God Pack. Every card is epic or better **and shiny**, and it gets its own rainbow banner. The odds are listed on every pack's page.
 - **Shiny cards:** each pack has its own shiny odds, which you set in **Build a pack → ✦ Shiny chance**: None, 1 in 20, 1 in 10, 1 in 5 (the default), 1 in 3, 1 in 2 or every pack. Packs with more shinies cost a bit more. The odds show under every pack and on each pack's page. Shinies get their own big reveal animation. Shiny cards sparkle and sell for 5× more, and you have to sell them on purpose.
 - **Shiny collection:** the **✦ Shinies** set in Collection shows every card's shiny version. Ones you've found sparkle and the rest wait to be found. Finding every shiny pays 1,000 coins per card.
 - **Rarity effects:** each rarity has its own pull effect. Epic gets sparks, legendary gets lightning, exotic gets rainbow rings, and impossible gets a black hole.

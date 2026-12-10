@@ -150,7 +150,7 @@
     $("topPulls").innerHTML = list.length ? list.map((x, i) => {
       const r = G.rarityOf(x.c);
       return `<li data-top="${esc(x.c.id)}"><span class="tp-n">${i + 1}</span><span class="ph-card" style="--glow:${esc(r.glow || "#8e9ab0")}">${x.c.image ? `<img src="${esc(x.c.image)}" alt="">` : `<b>${esc(x.c.name.slice(0, 2))}</b>`}<i>${esc(r.symbol)}</i></span>
-        <span class="tp-main"><b>${esc(x.c.name)}${x.shiny ? ' <em class="shiny-txt">✦ Shiny</em>' : ""}${x.god ? ' <em class="god-txt">God pack</em>' : ""}</b>
+        <span class="tp-main"><b>${esc(x.c.name)}${x.shiny ? ' <em class="shiny-txt">✦ Shiny</em>' : ""}${x.shinyGod ? ' <em class="god-txt sg-txt">✦ Shiny god pack</em>' : x.god ? ' <em class="god-txt">God pack</em>' : ""}</b>
         <small>${esc(r.label)} · ${esc(x.pack)} · ${new Date(x.t).toLocaleDateString()}</small></span></li>`;
     }).join("") : `<p class="muted">Open some packs! Your rarest pulls will show up here.</p>`;
   }

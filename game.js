@@ -415,7 +415,7 @@
   const marketMult = (c, day = dayKey()) => .7 + (hash(day + ":" + c.id + ":" + c.name) % 81) / 100;
   const yesterday = () => dayKey(Date.now() - 864e5);
   const baseSell = (c) => (CO ? (CO.sell || {})[c.rarity] || 0 : 0);
-  const SHINY_MULT = 5, SHINY_PACK_CHANCE = 1 / 5, GOD_CHANCE = 1 / 500;   // 1 in 5 packs has a shiny (unless the pack says otherwise)
+  const SHINY_MULT = 5, SHINY_PACK_CHANCE = 1 / 5, GOD_CHANCE = 1 / 500, SHINY_GOD_SHARE = 1 / 10;   // 1 in 10 god packs is a Shiny God Pack (1 in 5,000)   // 1 in 5 packs has a shiny (unless the pack says otherwise)
   // Each pack can set its own shiny odds: shinyEvery = N means 1 in N packs (0 = no shinies)
   const shinyChance = (pack) => { const n = pack && typeof pack.shinyEvery === "number" ? pack.shinyEvery : 1 / SHINY_PACK_CHANCE; return n > 0 ? 1 / n : 0; };
   const shinyText = (pack) => { const p = shinyChance(pack); return !p ? "No shinies" : p >= 1 ? "A shiny in every pack!" : `1 in ${Math.round(1 / p)} packs`; };
@@ -722,6 +722,8 @@
           <div class="actions pp-acts"><button type="button" class="btn${fm === "god" ? " god-btn" : ""}" id="ppOpen">${fm === "god" ? "🎄 Open your God Pack!" : fm === "daily" ? "Open free 🎁" : fm === "advent" ? "Open free 🎄" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
             <button type="button" class="btn alt${adv().boxes > 0 ? " advent-box" : ""}" id="ppBox">Box of 10${adv().boxes > 0 ? " · free 🎄" : CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
           <div class="pp-odds"><b>Chance per pack</b>
+            <div class="odd god-odd"><span>🌟 God pack</span><span class="bar"><i style="width:2%"></i></span><b>1 in 500</b></div>
+            <div class="odd god-odd sg"><span>✦ Shiny god pack</span><span class="bar"><i style="width:1%"></i></span><b>1 in 5,000</b></div>
             <div class="odd shiny-odd"><span>✦ Shiny</span><span class="bar"><i style="width:${Math.max(shinyChance(pack) ? 2 : 0, shinyChance(pack) * 100)}%"></i></span><b>${shinyChance(pack) ? pct(shinyChance(pack)) : "0%"}</b></div>${odds.map(([r, p]) => `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(p ? 2 : 0, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("")}</div>
           <div class="pp-have"><span>You have <b>${have}</b> of <b>${pool.length}</b> cards from this pack</span><span class="lvbar wide"><i style="width:${pool.length ? (have / pool.length) * 100 : 0}%"></i></span></div>
           ${pityOn() ? `<p class="pity left">Bad-luck protection: ${esc(RARITIES[norm(PITY.rarity)].label)} or better within <b>${pityLeft()}</b> pack${pityLeft() === 1 ? "" : "s"}</p>` : ""}
@@ -805,19 +807,21 @@
     }
     // God pack: every card epic or better
     const god = pool.some((c) => rank(c.rarity) >= HIT_RANK) && (forceGod || Math.random() < GOD_CHANCE * (packDef.godBoost || 1));
+    const shinyGod = god && (forceGod === "shiny" || Math.random() < SHINY_GOD_SHARE);
     forceGod = false;
     if (god) slots = slots.map(() => ({ min: RARITY_KEYS[Math.min(RARITY_KEYS.length - 1, HIT_RANK)] }));
     const pulls = slots.map((slot) => pull(slot.min, pool, god ? 3 : packDef.luck || 1)).filter(Boolean)
       .sort((a, b) => rank(a.rarity) - rank(b.rarity));
-    // About 1 in 5 packs has one shiny card in it
-    if (pulls.length && Math.random() < shinyChance(packDef)) { const k = Math.floor(Math.random() * pulls.length); pulls[k] = { ...pulls[k], shiny: true }; }
+    // Shiny God Pack: every card is shiny. Otherwise about 1 in 5 packs has one shiny card.
+    if (shinyGod) pulls.forEach((c, k) => { pulls[k] = { ...c, shiny: true }; });
+    else if (pulls.length && Math.random() < shinyChance(packDef)) { const k = Math.floor(Math.random() * pulls.length); pulls[k] = { ...pulls[k], shiny: true }; }
     const seen = {};
     const isNew = pulls.map((c) => { const n = !save.owned[c.id] && !seen[c.id]; seen[c.id] = 1; return n; });
     save.packs++;
     pulls.forEach((c) => {
       if (c.shiny) save.shiny[c.id] = (save.shiny[c.id] || 0) + 1;
       if (rank(c.rarity) >= 1 || c.shiny) {   // your best pulls ever
-        save.top.push({ id: c.id, shiny: !!c.shiny, pack: packDef.name, t: Date.now(), god });
+        save.top.push({ id: c.id, shiny: !!c.shiny, pack: packDef.name, t: Date.now(), god, shinyGod });
         save.top.sort((a, b) => topScore(b) - topScore(a) || a.t - b.t); save.top.length = Math.min(save.top.length, 10);
       }
       save.owned[c.id] = (save.owned[c.id] || 0) + 1;
@@ -828,27 +832,29 @@
     save.hits.length = Math.min(save.hits.length, 60);
     if (pityOn()) save.dry = pulls.some((c) => rank(c.rarity) >= pityRank) ? 0 : (save.dry || 0) + 1;
     if (god) save.gods = (save.gods || 0) + 1;
-    emit("pack", { pulls, isNew, pack: packDef, pity: pityNow, god });
-    return { pulls, isNew, god };
+    if (shinyGod) save.shinyGods = (save.shinyGods || 0) + 1;
+    emit("pack", { pulls, isNew, pack: packDef, pity: pityNow, god, shinyGod });
+    return { pulls, isNew, god, shinyGod };
   }
 
   async function openPack(packDef, pack) {
     spaceAction = null;
     lastPack = packDef;
-    const { pulls, isNew, god } = rollPack(packDef);
+    const { pulls, isNew, god, shinyGod } = rollPack(packDef);
     store();
-    if (god) await godBanner();
+    quietShiny = !!shinyGod;   // the banner already celebrated, so no big pop-up for every card
+    if (god) await godBanner(shinyGod);
     if (speed === "instant") {
       const best = pulls.reduce((b, c) => (rank(c.rarity) > rank(b.rarity) ? c : b), pulls[0]);
       sfx.tear(); showSummary(pulls, isNew, false); celebrate(rarityOf(best));
-      if (pulls.some((c) => c.shiny)) setTimeout(() => shinyFx(pulls.filter((c) => c.shiny)), 500);
+      if (pulls.some((c) => c.shiny) && !shinyGod) setTimeout(() => shinyFx(pulls.filter((c) => c.shiny)), 500);
       return;
     }
     await wait(calm ? 0 : 150);
     sfx.shake(); pack.classList.add("shake"); await wait(calm ? 0 : 450);
     pack.classList.remove("shake"); sfx.tear(); pack.classList.add("torn"); await wait(calm ? 0 : 550);
     pack.classList.add("gone"); await wait(calm ? 0 : 400);
-    if (revealMode === "grid") { showSummary(pulls, isNew, true); if (pulls.some((c) => c.shiny)) setTimeout(() => shinyFx(pulls.filter((c) => c.shiny)), calm ? 300 : 1600); }
+    if (revealMode === "grid") { showSummary(pulls, isNew, true); if (pulls.some((c) => c.shiny) && !shinyGod) setTimeout(() => shinyFx(pulls.filter((c) => c.shiny)), calm ? 300 : 1600); }
     else showStack(pulls, isNew);
   }
 
@@ -878,12 +884,20 @@
       setTimeout(end, calm ? 1500 : 4200);
     });
   }
-  function godBanner() {
+  let quietShiny = false;
+  function godBanner(shiny) {
     const el = document.createElement("div");
-    el.className = "god-banner"; el.innerHTML = `<div><small>1 in 500</small><b>GOD PACK</b><span>Every card is ${esc(RARITIES[RARITY_KEYS[HIT_RANK]].label)} or better!</span></div>`;
+    el.className = "god-banner" + (shiny ? " shiny-god" : "");
+    el.innerHTML = shiny
+      ? `<div><small>1 in 5,000</small><b>✦ SHINY ✦<br>GOD PACK</b><span>Every card is ${esc(RARITIES[RARITY_KEYS[HIT_RANK]].label)} or better… and every card is SHINY!</span></div>
+         <div class="sg-stars" aria-hidden="true">${Array.from({ length: 30 }, (_, i) => `<i style="--a:${i * 12}deg;--d:${(i % 6) * 90}ms;--r:${30 + (i % 5) * 8}vmin"></i>`).join("")}</div>`
+      : `<div><small>1 in 500</small><b>GOD PACK</b><span>Every card is ${esc(RARITIES[RARITY_KEYS[HIT_RANK]].label)} or better!</span></div>`;
     document.body.appendChild(el);
-    sfx.charge(); confetti(260, ["#ffd84a", "#ffffff", "#ff4fd8", "#7af6ff"]); flash();
-    return new Promise((r) => { const end = () => { el.classList.add("bye"); setTimeout(() => { el.remove(); r(); }, 300); }; el.onclick = end; setTimeout(end, calm ? 900 : 2600); });
+    sfx.charge(); flash();
+    confetti(shiny ? 400 : 260, shiny ? ["#7af6ff", "#ff9bf0", "#ffffff", "#fff6c9", "#b38cff", "#8dffd9"] : ["#ffd84a", "#ffffff", "#ff4fd8", "#7af6ff"]);
+    if (shiny && !calm) [0, 4, 7, 12, 16, 19, 24, 28, 31].forEach((n, i) => tone(660 * Math.pow(2, n / 12), i * .08, .4, "triangle", .06));
+    if (shiny) setTimeout(() => confetti(calm ? 60 : 300, ["#7af6ff", "#ff9bf0", "#ffffff", "#ffd84a"]), calm ? 0 : 1400);
+    return new Promise((r) => { const end = () => { el.classList.add("bye"); setTimeout(() => { el.remove(); r(); }, 300); }; el.onclick = end; setTimeout(end, calm ? 900 : shiny ? 4200 : 2600); });
   }
   function celebrate(r) {
     emit("celebrate", r);
@@ -933,7 +947,7 @@
       call.className = "call"; call.style.removeProperty("--glow");
 
       // build-up before a shiny or rare card flips
-      if (card.shiny && !skipping) {
+      if (card.shiny && !skipping && !quietShiny) {
         call.textContent = "✦ Something's sparkling… ✦";
         call.className = "call shiny-call";
         big.classList.add("charge", "shiny-charge");
@@ -955,7 +969,7 @@
       // celebrate
       if (card.shiny) {
         big.classList.add("is-shiny-big");
-        if (!skipping) await shinyFx(card);
+        if (!skipping && !quietShiny) await shinyFx(card);
         call.className = "call loud shiny-call";
         call.textContent = "✦ SHINY " + r.label.toUpperCase() + "! ✦" + (fresh ? " New!" : "");
         if (h > 0 && !skipping) celebrate(r);
@@ -1102,15 +1116,17 @@
     else if (!spend(boxPrice(packDef, n))) return;
     lastPack = packDef;
     const all = [], fresh = new Set(), byPack = [];
+    let sg = false;
     for (let i = 0; i < n; i++) {
-      const { pulls, isNew } = rollPack(packDef);
+      const { pulls, isNew, shinyGod } = rollPack(packDef);
+      if (shinyGod) sg = true;
       byPack.push(pulls);
       pulls.forEach((c, j) => { all.push(c); if (isNew[j]) fresh.add(c.id); });
     }
     store(); renderBinder();
     emit("box", { n, cards: all });
     if ($("boxDlg").open) $("boxDlg").close();
-    boxFx(packDef, byPack, fresh).then(() => shinyFx(all.filter((c) => c.shiny))).then(() => boxResults(packDef, n, all, fresh));
+    boxFx(packDef, byPack, fresh).then(() => (sg ? godBanner(true) : shinyFx(all.filter((c) => c.shiny)))).then(() => boxResults(packDef, n, all, fresh));
   }
 
   // =================== The box-opening show ===================
@@ -1514,7 +1530,7 @@
     RARITIES, RARITY_KEYS, TYPES, esc, rank, weightOf, poolFor, resolveRank, packFace, packAttrs, cardHTML, byId,
     get cards() { return live(); },
     get myCards() { return myCards; },
-    get useSamples() { return useSamples; }, shinyChance, shinyText, profiles, PROFILES_KEY, saveKeyFor, SAVE_KEY, playerMode, isMaker, publishedCount,
+    get useSamples() { return useSamples; }, forceGodNext: (kind) => { forceGod = kind || true; }, shinyChance, shinyText, profiles, PROFILES_KEY, saveKeyFor, SAVE_KEY, playerMode, isMaker, publishedCount,
     get builtInCount() { return BUILT_IN; },
     saveMyCards(list) {
       myCards = list; syncCards(); renderBinder();

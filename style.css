@@ -1708,3 +1708,22 @@ body.bx-lock { overflow: hidden; }
 .shiny-odd .bar i { background: linear-gradient(90deg, #7af6ff, #b38cff, #ff9bf0) !important; }
 .pack-shiny { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: #9ff8ff; }
 .pack-shiny.none { color: var(--muted); font-weight: 600; }
+
+/* Shiny god pack */
+.god-banner.shiny-god { background: radial-gradient(circle, rgba(122,246,255,.35), rgba(255,155,240,.25) 35%, rgba(5,7,13,.92) 75%); overflow: hidden; }
+.god-banner.shiny-god::before { content: ""; position: absolute; inset: -30%; opacity: .5; filter: blur(30px);
+  background: conic-gradient(#7af6ff, #b38cff, #ff9bf0, #fff6c9, #8dffd9, #7af6ff); animation: bx-spin 5s linear infinite;
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 55%); mask: radial-gradient(circle, #000 0, transparent 55%); }
+.god-banner.shiny-god > div:first-child { position: relative; z-index: 2; }
+.god-banner.shiny-god b { line-height: .95; background: linear-gradient(90deg, #7af6ff, #ffffff, #ff9bf0, #fff6c9, #7af6ff) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 22px rgba(122,246,255,.8)); animation: shx-text 1.6s linear infinite; }
+.god-banner.shiny-god small { color: #9ff8ff; }
+.sg-stars { position: absolute; left: 50%; top: 50%; z-index: 1; }
+.sg-stars i { position: absolute; width: 16px; height: 16px; left: -8px; top: -8px; opacity: 0; background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 6px #7af6ff);
+  animation: shx-star 1.6s var(--d) ease-out infinite; }
+.god-odd span:first-child { color: #ffd84a; font-weight: 700; }
+.god-odd .bar i { background: #ffd84a !important; }
+.god-odd.sg span:first-child { color: #ff9bf0; }
+.god-odd.sg .bar i { background: linear-gradient(90deg, #7af6ff, #ff9bf0) !important; }
+.sg-txt { color: #ff9bf0 !important; }
