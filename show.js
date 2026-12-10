@@ -20,7 +20,7 @@
   const SHOW_HOURS = 6;                         // a new show every 6 hours
   const REPACK = { price: 300, cards: 3, shinyChance: .1 };
   const CONTEST_PRIZES = [3000, 1500, 750];
-  const TABLE_SLOTS = 6;
+  const TABLE_SLOTS = 10;
 
   // ---------- Show clock + seeded stock ----------
   const showId = () => Math.floor(Date.now() / (SHOW_HOURS * 3600e3));
@@ -289,6 +289,10 @@
   const speedOf = (ch) => (ch > .6 ? ["fast", "Sells really fast"] : ch > .35 ? ["fast", "Sells fast"] : ch > .15 ? ["mid", "Sells OK"] : ["slow", "Sells slowly"]);
   function priceStep(id, shiny) {
     const c = G.byId(id); if (!c) return;
+    const free = TABLE_SLOTS - SH().table.length;
+    const have = shiny ? Math.min(G.shinyOf(id), (S().owned[id] || 0) - 1) : G.spareNormal(id);
+    const max = Math.max(1, Math.min(free, have));
+    let qty = 1;
     const value = shiny ? shinyValue(c) : valueOf(c), rp = (n) => Math.max(1, value < 60 ? Math.round(n) : round5(n)), start = rp(value * .8);
     const box = document.createElement("div");
     box.className = "adv-prize price-step"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Price your card");
@@ -298,7 +302,13 @@
       <span>${esc(G.rarityOf(c).label)}${shiny ? " · shiny" : ""} · worth about <b class="worth">${fmt(value)}</b> coins</span>
       <div class="price-chips">${[[.5, "Bargain"], [.8, "Fair"], [1, "Full price"], [1.3, "High"], [1.6, "Very high"]].map(([m, l]) =>
         `<button type="button" class="chip" data-m="${m}"><span>${l}</span><small>${fmt(rp(value * m))}</small></button>`).join("")}</div>
-      <label class="price-big">Your price <input type="number" id="stepPrice" min="1" step="1" value="${start}" inputmode="numeric"></label>
+      <div class="qty-row"><span>How many?</span>
+        <button type="button" class="qty-btn" id="qtyMinus" aria-label="One fewer">−</button>
+        <b id="qtyN" aria-live="polite">1</b>
+        <button type="button" class="qty-btn" id="qtyPlus" aria-label="One more">+</button>
+        <button type="button" class="chip" id="qtyAll">All (${max})</button>
+        <small>${have > free ? `${fmt(have)} spare · ${free} spot${free === 1 ? "" : "s"} left` : `${fmt(have)} spare`}</small></div>
+      <label class="price-big">Price each <input type="number" id="stepPrice" min="1" step="1" value="${start}" inputmode="numeric"></label>
       <p class="step-speed" id="stepSpeed"></p>
       <div class="actions"><button type="button" class="btn" id="stepGo">Put it on my table</button><button type="button" class="btn alt" id="stepCancel">Cancel</button></div></div>`;
     document.body.appendChild(box);
@@ -306,19 +316,30 @@
     const update = () => {
       const p = Math.max(1, Math.round(+inp.value || 0)), [cls, txt] = speedOf(sellChance({ id: c.id, shiny, price: p }));
       const sp = box.querySelector("#stepSpeed"); sp.className = "step-speed " + cls;
-      sp.textContent = `${txt} · you'd get ${fmt(p)} coins` + (p > value ? ` (${fmt(p - value)} more than it's worth!)` : "");
+      sp.textContent = `${txt} · you'd get ${fmt(p * qty)} coins${qty > 1 ? ` for all ${qty}` : ""}` + (p > value ? ` (${fmt(p - value)} more than it's worth each!)` : "");
+      box.querySelector("#qtyN").textContent = qty;
+      box.querySelector("#qtyMinus").disabled = qty <= 1; box.querySelector("#qtyPlus").disabled = qty >= max;
+      box.querySelector("#stepGo").textContent = qty > 1 ? `Put ${qty} on my table` : "Put it on my table";
       box.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", rp(value * +b.dataset.m) === p));
     };
-    inp.oninput = update; update();
+    inp.oninput = update;
+    box.querySelector("#qtyMinus").onclick = () => { qty = Math.max(1, qty - 1); update(); };
+    box.querySelector("#qtyPlus").onclick = () => { qty = Math.min(max, qty + 1); update(); };
+    box.querySelector("#qtyAll").onclick = () => { qty = max; update(); };
+    update();
     box.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { inp.value = rp(value * +b.dataset.m); update(); }));
     const close = () => { box.classList.add("bye"); setTimeout(() => box.remove(), 200); };
     box.querySelector("#stepCancel").onclick = close;
     box.onclick = (e) => { if (e.target === box) close(); };
-    box.querySelector("#stepGo").onclick = () => { close(); putOnTable(id, shiny, Math.max(1, Math.round(+inp.value || 1))); };
+    box.querySelector("#stepGo").onclick = () => {
+      close(); const p = Math.max(1, Math.round(+inp.value || 1));
+      for (let k = 0; k < qty; k++) putOnTable(id, shiny, p, k < qty - 1);
+      if (qty > 1) G.toast(`Put ${qty} ${shiny ? "shiny " : ""}${esc(c.name)} on your table at ${fmt(p)} coins each.`);
+    };
     inp.onkeydown = (e) => { if (e.key === "Enter") box.querySelector("#stepGo").click(); if (e.key === "Escape") close(); };
     setTimeout(() => { inp.focus(); inp.select(); }, 50);
   }
-  function putOnTable(id, shiny, price) {
+  function putOnTable(id, shiny, price, more) {
     const sh = SH(), c = G.byId(id); if (!c || sh.table.length >= TABLE_SLOTS) return;
     const s = S();
     if (shiny) { if (!G.shinyOf(id) || (s.owned[id] || 0) < 2) return; s.shiny[id]--; }
@@ -326,6 +347,7 @@
     s.owned[id]--; if (!s.owned[id]) delete s.owned[id];
     sh.table.push({ id: c.id, shiny: !!shiny, price: price || round5((shiny ? shinyValue(c) : valueOf(c)) * .8), t: Date.now() });
     if (sh.table.length === 1) sh.tick = Date.now();   // shoppers start coming now
+    if (more) return;   // putting out several: save and repaint once at the end
     G.store(); G.renderBinder(); paint();
   }
   function takeBack(i) {
