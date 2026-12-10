@@ -1309,7 +1309,10 @@
       : setIdx >= 0 ? `<div class="set-bar"><div><b>${esc(packs[setIdx].name)} set</b>
       <span class="muted">${[...setPool].filter((id) => save.owned[id]).length} of ${setPool.size} found</span></div>
       <button type="button" class="btn small" data-openset="${setIdx}">Open this pack</button></div>` : "";
-    const list = CARDS.filter((c) => (!setPool || setPool.has(c.id)) && (filter === "All" || (filter === "Owned" ? (shinyView ? shinyOf(c.id) : save.owned[c.id]) : c.type === filter)))
+    // Selling: only duplicates (cards you have a spare copy of), and the search box
+    const sq = selling ? sellQ.trim().toLowerCase() : "";
+    const list = CARDS.filter((c) => (!setPool || setPool.has(c.id)) && (filter === "All" || (filter === "Owned" ? (shinyView ? shinyOf(c.id) : save.owned[c.id]) : c.type === filter))
+      && (!selling || spareNormal(c.id) > 0) && (!sq || c.name.toLowerCase().includes(sq)))
       .sort((a, b) => setPool || shinyView ? (shinyView ? (shinyOf(b.id) ? 1 : 0) - (shinyOf(a.id) ? 1 : 0) : 0) || rank(b.rarity) - rank(a.rarity) : 0);
     const tiles = list.map((c) => {
       if (shinyView && !selling) {   // the shiny collection: every card's shiny version
@@ -1339,7 +1342,7 @@
           <button type="button" class="btn small alt" data-pg="1" ${bookPage < last ? "" : "disabled"}>Next →</button></div>`;
     } else {
       $("grid").className = "grid";
-      $("grid").innerHTML = tiles.join("") || "<p>No cards here yet.</p>";
+      $("grid").innerHTML = tiles.join("") || (selling ? `<p class="muted">${sq ? `No duplicates match “${esc(sellQ.trim())}”.` : "You don't have any duplicates to sell right now."}</p>` : "<p>No cards here yet.</p>");
     }
     const sb = $("sellDupes");
     if (CO) {
@@ -1354,7 +1357,8 @@
   }
 
   // =================== Sell mode in the collection ===================
-  let selling = false, keepOne = true;
+  let selling = false, sellQ = "";
+  const keepOne = true;   // selling only ever uses duplicates: you always keep one of each
   const basket = {};
   const maxSell = (id) => (keepOne ? spareNormal(id) : Math.max(0, (save.owned[id] || 0) - shinyOf(id)));
   const basketCount = () => Object.values(basket).reduce((t, n) => t + n, 0);
@@ -1366,26 +1370,29 @@
     m.classList.toggle("alt", selling);
     $("binder").classList.toggle("selling", selling);
     const bar = $("sellBar"); bar.hidden = !selling;
+    $("sellSearchBox").hidden = !selling;
     if (!selling) return;
     for (const id in basket) { basket[id] = Math.min(basket[id], maxSell(id)); if (!basket[id]) delete basket[id]; }
     const n = basketCount(), v = basketValue();
     $("sellSum").innerHTML = n ? `<b>${n}</b> card${n === 1 ? "" : "s"} picked · ${coinTag(v)}` : "Tap cards to pick them";
     $("sellGo").disabled = !n;
     $("sellGo").innerHTML = n ? `Sell ${n} for ${coinTag(v)}` : "Sell";
-    $("sellKeep").checked = keepOne;
+    $("sellSearchBox").hidden = false;
   }
   function setSelling(on) {
-    selling = on;
+    selling = on; sellQ = ""; $("sellSearch").value = "";
     for (const id in basket) delete basket[id];
     renderBinder();
   }
   $("sellMode").onclick = () => setSelling(!selling);
   $("sellDone").onclick = () => setSelling(false);
   $("sellClear").onclick = () => { for (const id in basket) delete basket[id]; renderBinder(); };
-  $("sellKeep").onchange = (e) => { keepOne = e.target.checked; renderBinder(); };
+  $("sellSearch").oninput = (e) => { sellQ = e.target.value; renderBinder(); };
+  // Picks every duplicate you can see (so it works with the search too)
   $("sellAllDupes").onclick = () => {
-    live().forEach((c) => { const n = (save.owned[c.id] || 0) - 1; if (n > 0) basket[c.id] = n; });
-    if (!basketCount()) toast("You don't have any duplicates.");
+    const sq = sellQ.trim().toLowerCase();
+    live().forEach((c) => { const n = spareNormal(c.id); if (n > 0 && (!sq || c.name.toLowerCase().includes(sq))) basket[c.id] = n; });
+    if (!basketCount()) toast(sq ? "No duplicates match your search." : "You don't have any duplicates.");
     renderBinder();
   };
   $("sellGo").onclick = () => {
@@ -1406,7 +1413,7 @@
     if (minus) { const id = minus.dataset.minus; basket[id] = (basket[id] || 0) - 1; if (basket[id] <= 0) delete basket[id]; renderBinder(); return; }
     const el = e.target.closest(".mini[data-id]"); if (!el) return;
     const id = el.dataset.id, max = maxSell(id);
-    if (!max) { toast(keepOne ? "That's your last copy. Turn off “Keep one of each” to sell it." : "You don't have any of that card."); return; }
+    if (!max) { toast("That's your last copy, so you keep it."); return; }
     if ((basket[id] || 0) >= max) { toast(`You picked all ${max} spare cop${max === 1 ? "y" : "ies"}. Tap − to pick fewer.`); return; }
     basket[id] = (basket[id] || 0) + 1;
     renderBinder();

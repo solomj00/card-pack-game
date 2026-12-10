@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=55">
+  <link rel="stylesheet" href="style.css?v=56">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -347,10 +347,11 @@
       </div>
       <div id="sets" class="sets"></div>
       <div id="setBar"></div>
+      <label class="sell-search" id="sellSearchBox" hidden><span aria-hidden="true">🔍</span><input type="search" id="sellSearch" placeholder="Search your duplicates" aria-label="Search your duplicates" autocomplete="off"></label>
       <div class="grid" id="grid"></div>
       <div class="sell-bar" id="sellBar" hidden>
         <div class="sell-sum" id="sellSum" aria-live="polite"></div>
-        <label class="sell-keep"><input type="checkbox" id="sellKeep" checked> Keep one of each</label>
+        <span class="sell-keep">Only duplicates · you always keep one of each</span>
         <div class="sell-acts"><button type="button" class="btn small alt" id="sellAllDupes">Pick all duplicates</button>
           <button type="button" class="btn small alt" id="sellClear">Clear</button>
           <button type="button" class="btn small" id="sellGo" disabled>Sell</button>
@@ -404,20 +405,20 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=55"></script>
-<script src="published.js?v=55"></script>
-<script src="game.js?v=55"></script>
-<script src="builder.js?v=55"></script>
-<script src="maker.js?v=55"></script>
-<script src="extras.js?v=55"></script>
-<script src="mart.js?v=55"></script>
-<script src="games.js?v=55"></script>
-<script src="minigames.js?v=55"></script>
-<script src="advent.js?v=55"></script>
-<script src="features.js?v=55"></script>
-<script src="profiles.js?v=55"></script>
-<script src="backup.js?v=55"></script>
-<script src="show.js?v=55"></script>
-<script src="publish.js?v=55"></script>
+<script src="cards.js?v=56"></script>
+<script src="published.js?v=56"></script>
+<script src="game.js?v=56"></script>
+<script src="builder.js?v=56"></script>
+<script src="maker.js?v=56"></script>
+<script src="extras.js?v=56"></script>
+<script src="mart.js?v=56"></script>
+<script src="games.js?v=56"></script>
+<script src="minigames.js?v=56"></script>
+<script src="advent.js?v=56"></script>
+<script src="features.js?v=56"></script>
+<script src="profiles.js?v=56"></script>
+<script src="backup.js?v=56"></script>
+<script src="show.js?v=56"></script>
+<script src="publish.js?v=56"></script>
 </body>
 </html>

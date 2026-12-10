@@ -1732,3 +1732,7 @@ body.bx-lock { overflow: hidden; }
 .code-have { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
 .sg-deal { border-color: #ff9bf0; background: linear-gradient(90deg, rgba(122,246,255,.2), rgba(255,155,240,.25)); }
 .sg-deal b { color: #ff9bf0; }
+.sell-search { display: flex; align-items: center; gap: 8px; max-width: 420px; margin: 4px 0 14px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,207,51,.45); background: var(--panel2); }
+.sell-search[hidden] { display: none; }
+.sell-search input { flex: 1; min-width: 0; padding: 11px 0; border: 0; background: none; color: var(--text); font: 600 15px var(--body-font); outline: none; }
+.sell-search:focus-within { box-shadow: 0 0 0 2px #ffcf33; }
