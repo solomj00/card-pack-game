@@ -302,7 +302,7 @@
   function cardHTML(card, hidden) {
     const inner = cardInner(card, hidden);
     if (hidden) return inner;
-    const g = card.graded ? (card.shiny ? (save.shinyGrades || {})[card.id] : save.grades[card.id]) || 0 : 0;
+    const g = card.graded ? card.grade || (card.shiny ? (save.shinyGrades || {})[card.id] : save.grades[card.id]) || 0 : 0;
     return (card.shiny || g) ? inner.replace(/^<div class="card/, `<div class="card${card.shiny ? " is-shiny" : ""}${g ? " is-graded" : ""}`)
       .replace(/<\/div>\s*$/, `${card.shiny ? '<span class="shiny-tag">✦ Shiny</span>' : ""}${g ? `<span class="grade-tag${g === 10 ? " ten" : ""}">Grade ${g}</span>` : ""}</div>`) : inner;
   }
@@ -394,7 +394,7 @@
     if (!CO) return 0;
     if (typeof pack.price === "number") return pack.price;
     const base = pack.slots.length * (CO.perCard || 0) + pack.slots.reduce((t, s) => t + ((CO.guaranteeExtra || {})[s.min] || 0), 0);
-    const mult = ((CO.luckPrice || {})[pack.luck || 1] || 1) * (1 + Math.max(0, shinyChance(pack) - .2) * 1.5);
+    const mult = ((CO.luckPrice || {})[pack.luck || 1] || 1) * (1 + Math.max(0, shinyChance(pack) - .2) * 1.5) * (pack.graded ? 3 : 1);
     return Math.max(5, Math.round((base * mult) / 5) * 5);
   }
   // Average coins you'd get back by selling everything in the pack
@@ -405,7 +405,7 @@
       const opts = RARITY_KEYS.slice(Math.max(0, rank(slot.min)));
       const total = opts.reduce((a, k) => a + weightOf(k, pack.luck || 1), 0);
       return t + opts.reduce((a, k) => a + (weightOf(k, pack.luck || 1) / total) * ((CO.sell || {})[RARITY_KEYS[resolveRank(rank(k), slot.min, has)]] || 0), 0);
-    }, 0) * (1 + shinyChance(pack) * (SHINY_MULT - 1) / Math.max(1, pack.slots.length));
+    }, 0) * (1 + shinyChance(pack) * (SHINY_MULT - 1) / Math.max(1, pack.slots.length)) * (pack.graded ? 2.2 : 1);
   }
   const boxPrice = (pack, n = 10) => (CO ? Math.round((priceOf(pack) * n * (CO.boxDiscount || 1)) / 5) * 5 : 0);
   const spinHours = () => (CO ? CO.spinEveryHours || CO.freeEveryHours || 4 : 4);
@@ -415,11 +415,13 @@
   const marketMult = (c, day = dayKey()) => .7 + (hash(day + ":" + c.id + ":" + c.name) % 81) / 100;
   const yesterday = () => dayKey(Date.now() - 864e5);
   const baseSell = (c) => (CO ? (CO.sell || {})[c.rarity] || 0 : 0);
+  const PACK_GRADES = [[10, 8], [9, 22], [8, 30], [7, 22], [6, 12], [5, 6]];   // grades in a graded pack
   const SHINY_MULT = 5, SHINY_PACK_CHANCE = 1 / 5, GOD_CHANCE = 1 / 500, SHINY_GOD_SHARE = 1 / 10;   // 1 in 10 god packs is a Shiny God Pack (1 in 5,000)   // 1 in 5 packs has a shiny (unless the pack says otherwise)
   // Each pack can set its own shiny odds: shinyEvery = N means 1 in N packs (0 = no shinies)
   const shinyChance = (pack) => { const n = pack && typeof pack.shinyEvery === "number" ? pack.shinyEvery : 1 / SHINY_PACK_CHANCE; return n > 0 ? 1 / n : 0; };
   const shinyText = (pack) => { const p = shinyChance(pack); return !p ? "No shinies" : p >= 1 ? "A shiny in every pack!" : `1 in ${Math.round(1 / p)} packs`; };
-  const sellValue = (c) => { const b = baseSell(c); return b ? Math.max(1, Math.round(b * marketMult(c) * (c.shiny ? SHINY_MULT : 1))) : 0; };
+  const GRADE_SELL = { 10: 10, 9: 4, 8: 2, 7: 1.5 };   // a graded copy (from a graded pack) sells for more
+  const sellValue = (c) => { const b = baseSell(c); return b ? Math.max(1, Math.round(b * marketMult(c) * (c.shiny ? SHINY_MULT : 1) * (c.grade ? GRADE_SELL[c.grade] || 1 : 1))) : 0; };
   const marketTrend = (c) => { const a = marketMult(c, yesterday()), b = marketMult(c); return b > a + .02 ? "up" : b < a - .02 ? "down" : "flat"; };
   const ensure = () => { save.shiny = save.shiny || {}; save.grades = save.grades || {}; save.fav = save.fav || []; save.top = save.top || []; };
   ensure();
@@ -553,6 +555,7 @@
   function sellOne(c) {
     if (!CO || !save.owned[c.id]) return 0;
     if (c.shiny) { if (!shinyOf(c.id)) return 0; save.shiny[c.id]--; }
+    if (c.grade) { const book = c.shiny ? save.shinyGrades || {} : save.grades; if (book[c.id] === c.grade) delete book[c.id]; }   // that graded copy is gone
     else if ((save.owned[c.id] || 0) - shinyOf(c.id) <= 0) return 0;   // only shiny copies left: sell those on purpose
     save.owned[c.id]--;
     if (!save.owned[c.id]) delete save.owned[c.id];
@@ -617,6 +620,7 @@
       ${hits.length ? `<div class="pick-hits"><span>Best hits</span><div>${hits.map(thumb).join("")}</div></div>` : ""}
       ${CO ? `<p class="pack-price">${priceOf(pack) ? coinTag(priceOf(pack)) + " a pack" : '<b class="free">Free</b>'}</p>` : ""}
       <p class="pack-shiny${shinyChance(pack) ? "" : " none"}">✦ Shiny: ${shinyText(pack)}</p>
+      ${pack.graded ? '<p class="pack-graded">🏅 Graded pack: every card comes graded 5–10</p>' : ""}
       <button type="button" class="mini-btn" data-see="${i}">See pack</button></div>`;
   }
 
@@ -723,6 +727,7 @@
           <div class="actions pp-acts"><button type="button" class="btn${fm === "god" || fm === "sgod" ? " god-btn" : ""}" id="ppOpen">${fm === "sgod" ? "✦ Open your Shiny God Pack!" : fm === "god" ? "🌟 Open your God Pack!" : fm === "daily" ? "Open free 🎁" : fm === "advent" ? "Open free 🎄" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
             <button type="button" class="btn alt${adv().boxes > 0 ? " advent-box" : ""}" id="ppBox">Box of 10${adv().boxes > 0 ? " · free 🎄" : CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
           <div class="pp-odds"><b>Chance per pack</b>
+            ${pack.graded ? `<div class="odd graded-odd"><span>🏅 Graded 9 or 10</span><span class="bar"><i style="width:30%"></i></span><b>30% a card</b></div>` : ""}
             <div class="odd god-odd"><span>🌟 God pack</span><span class="bar"><i style="width:2%"></i></span><b>1 in 500</b></div>
             <div class="odd god-odd sg"><span>✦ Shiny god pack</span><span class="bar"><i style="width:1%"></i></span><b>1 in 5,000</b></div>
             <div class="odd shiny-odd"><span>✦ Shiny</span><span class="bar"><i style="width:${Math.max(shinyChance(pack) ? 2 : 0, shinyChance(pack) * 100)}%"></i></span><b>${shinyChance(pack) ? pct(shinyChance(pack)) : "0%"}</b></div>${odds.map(([r, p]) => `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(p ? 2 : 0, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("")}</div>
@@ -817,11 +822,21 @@
     // Shiny God Pack: every card is shiny. Otherwise about 1 in 5 packs has one shiny card.
     if (shinyGod) pulls.forEach((c, k) => { pulls[k] = { ...c, shiny: true }; });
     else if (pulls.length && Math.random() < shinyChance(packDef)) { const k = Math.floor(Math.random() * pulls.length); pulls[k] = { ...pulls[k], shiny: true }; }
+    // Graded pack: every card comes out already graded (and graded cards are worth more)
+    if (packDef.graded) pulls.forEach((c, k) => {
+      let roll = Math.random() * PACK_GRADES.reduce((t, x) => t + x[1], 0), gr = 5;
+      for (const [gv, w] of PACK_GRADES) { roll -= w; if (roll <= 0) { gr = gv; break; } }
+      pulls[k] = { ...c, graded: true, grade: gr };
+    });
     const seen = {};
     const isNew = pulls.map((c) => { const n = !save.owned[c.id] && !seen[c.id]; seen[c.id] = 1; return n; });
     save.packs++;
     pulls.forEach((c) => {
       if (c.shiny) save.shiny[c.id] = (save.shiny[c.id] || 0) + 1;
+      if (c.grade) {   // keep the best grade you have of each card
+        const book = c.shiny ? (save.shinyGrades = save.shinyGrades || {}) : save.grades;
+        book[c.id] = Math.max(book[c.id] || 0, c.grade);
+      }
       if (rank(c.rarity) >= 1 || c.shiny) {   // your best pulls ever
         save.top.push({ id: c.id, shiny: !!c.shiny, pack: packDef.name, t: Date.now(), god, shinyGod });
         save.top.sort((a, b) => topScore(b) - topScore(a) || a.t - b.t); save.top.length = Math.min(save.top.length, 10);

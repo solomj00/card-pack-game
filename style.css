@@ -1755,3 +1755,6 @@ body.bx-lock { overflow: hidden; }
 #qtyN { min-width: 28px; text-align: center; font: 800 22px var(--title-font); color: #ffe38a; }
 .qty-row small { width: 100%; text-align: center; color: var(--muted); font-weight: 600; font-size: 12px; }
 .qty-row small { text-transform: none; letter-spacing: 0; }
+.pack-graded { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: #e9eef7; }
+.graded-odd span:first-child { color: #e9eef7; font-weight: 700; }
+.graded-odd .bar i { background: linear-gradient(90deg, #c9d3e6, #ffcf33) !important; }

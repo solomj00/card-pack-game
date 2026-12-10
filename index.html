@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=61">
+  <link rel="stylesheet" href="style.css?v=63">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -178,6 +178,7 @@
             <label class="field">Guaranteed hit<select id="wsGuar"></select></label>
             <div class="field">Luck<div class="chips" id="wsLuck" role="radiogroup"></div></div>
             <div class="field">✦ Shiny chance<div class="chips" id="wsShiny" role="radiogroup"></div></div>
+            <div class="field">Graded pack<div class="chips" id="wsGraded" role="radiogroup"></div><small class="hint">Graded packs give cards already graded 5–10 (worth more to sell). They cost about 3× as much.</small></div>
             <div class="field" id="wsPriceF">Price per pack
               <div class="chips" id="wsPriceMode" role="radiogroup"></div>
               <div class="price-row" id="wsPriceRow" hidden>
@@ -405,20 +406,20 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=61"></script>
-<script src="published.js?v=61"></script>
-<script src="game.js?v=61"></script>
-<script src="builder.js?v=61"></script>
-<script src="maker.js?v=61"></script>
-<script src="extras.js?v=61"></script>
-<script src="mart.js?v=61"></script>
-<script src="games.js?v=61"></script>
-<script src="minigames.js?v=61"></script>
-<script src="advent.js?v=61"></script>
-<script src="features.js?v=61"></script>
-<script src="profiles.js?v=61"></script>
-<script src="backup.js?v=61"></script>
-<script src="show.js?v=61"></script>
-<script src="publish.js?v=61"></script>
+<script src="cards.js?v=63"></script>
+<script src="published.js?v=63"></script>
+<script src="game.js?v=63"></script>
+<script src="builder.js?v=63"></script>
+<script src="maker.js?v=63"></script>
+<script src="extras.js?v=63"></script>
+<script src="mart.js?v=63"></script>
+<script src="games.js?v=63"></script>
+<script src="minigames.js?v=63"></script>
+<script src="advent.js?v=63"></script>
+<script src="features.js?v=63"></script>
+<script src="profiles.js?v=63"></script>
+<script src="backup.js?v=63"></script>
+<script src="show.js?v=63"></script>
+<script src="publish.js?v=63"></script>
 </body>
 </html>
