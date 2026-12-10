@@ -159,6 +159,8 @@ The top of the **Card shop** has **Products** to buy with coins:
 - **Sealed products:** Booster Bundle (6 packs, 220), Collector Tin (4 packs + a guaranteed Epic or better card, 400), Elite Box (9 packs + a guaranteed Legendary card + Elite sleeves, 900), Mega Mystery Box (2 boxes of 10 + a 15% God Pack chance, 1,600) and Premium Collection (12 packs + a guaranteed shiny Exotic or better card, 3,500). Free packs and boxes go to the top of the Open packs page.
 - **Charms:** Lucky Coin (2× luck for your next 5 packs, 300) and Shiny Charm (2× shiny chance for your next 10 packs, 500).
 - **Collector gear:** card sleeves (the back of your cards when you open packs), playmats (behind the pack opening) and binders (Collection → Binder view). Buy one once, then switch between the ones you own any time.
+- **Make your own product:** tap **🛠️ Make your own product** to choose a name, icon, color and price, and what's inside: packs, boxes of 10, a guaranteed card (optionally shiny), coins, and a God Pack or Shiny God Pack chance. Your products appear in the shop for every player on this computer, with Edit and Delete.
+- **Unboxing:** opening any product plays an animation. The box drops in and shakes, the lid bursts off, and the prizes fly out. Tap to skip.
 To change prices or add products, edit the lists at the top of `products.js`.
 
 ## Card Show 🎪
