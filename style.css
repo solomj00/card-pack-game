@@ -1737,3 +1737,15 @@ body.bx-lock { overflow: hidden; }
 .sell-search input { flex: 1; min-width: 0; padding: 11px 0; border: 0; background: none; color: var(--text); font: 600 15px var(--body-font); outline: none; }
 .sell-search:focus-within { box-shadow: 0 0 0 2px #ffcf33; }
 .table-search { margin: 0 0 10px; } .table-pick [hidden] { display: none; }
+
+/* Card show: pricing step */
+.price-pop { width: min(420px, 94vw); border-color: #ff2e7e; background: linear-gradient(180deg, #2a1d3a, #161c2c); }
+.price-card { width: 150px; }
+.price-pop .worth { color: #ffe38a; }
+.price-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.price-chips .chip { display: grid; gap: 1px; padding: 6px 10px; line-height: 1.1; }
+.price-chips .chip small { font-size: 11px; opacity: .85; }
+.price-big { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; }
+.price-big input { width: 130px; padding: 10px 12px; border-radius: 12px; border: 2px solid #ffcf33; background: var(--panel2); color: #fff; font: 800 22px var(--title-font); text-align: center; }
+.step-speed { margin: 0; font-size: 14px; font-weight: 700; }
+.step-speed.fast { color: #5fe0a5; } .step-speed.mid { color: #ffcf33; } .step-speed.slow { color: #ff6b8b; }
