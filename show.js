@@ -196,8 +196,9 @@
         <button type="button" class="btn" id="repackBuy">Buy a bag · ${G.coinTag(REPACK.price)}</button></div></div><div id="repackOut"></div>`;
     else if (open === "contest") body = contestHTML();
     else if (open === "table") body = tableHTML();
+    const typing = document.activeElement && document.activeElement.id === "tableSearch";
     $("showBody").innerHTML = head + body;
-    wire();
+    wire(typing);
   }
   // Haggling: one try per card per show
   const price = (k, x) => { const h = SH().haggled[k]; return typeof h === "number" ? h : x.price; };
@@ -253,7 +254,9 @@
   // ---------- Your table ----------
   function tableHTML() {
     const sh = SH(), slots = sh.table;
-    const pickable = G.cards.filter((c) => G.spareNormal(c.id) - slots.filter((x) => x.id === c.id && !x.shiny).length > 0 || G.shinyOf(c.id) - slots.filter((x) => x.id === c.id && x.shiny).length > 0);
+    // Only duplicates: you always keep at least one of each card (cards on the table are already set aside)
+    const canN = (c) => G.spareNormal(c.id) > 0, canS = (c) => G.shinyOf(c.id) > 0 && (S().owned[c.id] || 0) > 1;
+    const pickable = G.cards.filter((c) => canN(c) || canS(c));
     return `<div class="my-table">
         <div class="walker-lane" aria-hidden="true"><span class="walker loop">🧒</span><span class="walker loop two">👩</span></div>
         <p class="muted">Cards on your table are set aside until they sell or you take them back. Cheaper prices sell faster. Shoppers keep buying while you're away (up to ${SHOW_HOURS} hours).</p>
@@ -263,19 +266,29 @@
             <small class="speed ${ch > .35 ? "fast" : ch > .15 ? "mid" : "slow"}">${ch > .35 ? "Sells fast" : ch > .15 ? "Sells OK" : "Sells slowly"} · value ${fmt(v)}</small>
             <button type="button" class="btn small alt" data-takeback="${i}">Take back</button></div>`; }).join("")}
           ${Array.from({ length: TABLE_SLOTS - slots.length }, () => '<div class="show-item empty-slot">Empty spot</div>').join("")}</div>
-        ${slots.length < TABLE_SLOTS ? `<h4>Put a card on your table</h4>
-          ${pickable.length ? `<div class="gift-pick table-pick">${pickable.slice(0, 80).map((c) => {
-            const r = G.rarityOf(c), canShiny = G.shinyOf(c.id) - slots.filter((x) => x.id === c.id && x.shiny).length > 0, canNormal = G.spareNormal(c.id) - slots.filter((x) => x.id === c.id && !x.shiny).length > 0;
-            return `${canNormal ? `<button type="button" class="gift-card" data-put="${esc(c.id)}" title="${esc(c.name)}"><span class="ph-card" style="--glow:${esc(r.glow || "#8e9ab0")}">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<b>${esc(c.name.slice(0, 2))}</b>`}<i>${esc(r.symbol)}</i></span><small>${esc(c.name)}</small></button>` : ""}
-              ${canShiny ? `<button type="button" class="gift-card sh" data-put="${esc(c.id)}" data-sh="1" title="Shiny ${esc(c.name)}"><span class="ph-card is-sh" style="--glow:${esc(r.glow || "#8e9ab0")}">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<b>${esc(c.name.slice(0, 2))}</b>`}<i>✦</i></span><small>✦ ${esc(c.name)}</small></button>` : ""}`;
-          }).join("")}</div>` : `<p class="muted">You don't have any spare cards to sell. You always keep one of each, but shinies can go on the table.</p>`}` : ""}
+        ${slots.length < TABLE_SLOTS ? `<h4>Put a duplicate on your table</h4>
+          ${pickable.length ? `<label class="sell-search table-search"><span aria-hidden="true">🔍</span><input type="search" id="tableSearch" placeholder="Search your duplicates" aria-label="Search your duplicates" autocomplete="off" value="${esc(tableQ)}"></label>
+            <p class="muted small" id="tableNone" hidden>No duplicates match your search.</p>
+            <div class="gift-pick table-pick">${pickable.map((c) => {
+            const r = G.rarityOf(c), canShiny = canS(c), canNormal = canN(c);
+            return `${canNormal ? `<button type="button" class="gift-card" data-put="${esc(c.id)}" data-name="${esc(c.name.toLowerCase())}" title="${esc(c.name)} · you have ${S().owned[c.id] || 0}"><span class="ph-card" style="--glow:${esc(r.glow || "#8e9ab0")}">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<b>${esc(c.name.slice(0, 2))}</b>`}<i>${esc(r.symbol)}</i></span><small>${esc(c.name)}</small></button>` : ""}
+              ${canShiny ? `<button type="button" class="gift-card sh" data-put="${esc(c.id)}" data-sh="1" data-name="${esc(c.name.toLowerCase())}" title="Shiny ${esc(c.name)}"><span class="ph-card is-sh" style="--glow:${esc(r.glow || "#8e9ab0")}">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<b>${esc(c.name.slice(0, 2))}</b>`}<i>✦</i></span><small>✦ ${esc(c.name)}</small></button>` : ""}`;
+          }).join("")}</div>` : `<p class="muted">You don't have any spare cards to sell. You always keep one of each card.</p>`}` : ""}
         ${sh.log.length ? `<h4>Recent sales</h4><ul class="sale-log">${sh.log.slice(0, 6).map((l) => { const c = G.byId(l.id); return c ? `<li>${l.who} bought ${l.shiny ? "shiny " : ""}<b>${esc(c.name)}</b> for ${G.coinTag(l.price)}</li>` : ""; }).join("")}</ul>` : ""}
       </div>`;
+  }
+  let tableQ = "";
+  function filterTable(keepFocus) {
+    const box = $("showBody"), q = tableQ.trim().toLowerCase(); let shown = 0;
+    box.querySelectorAll(".table-pick [data-name]").forEach((b) => { const ok = !q || b.dataset.name.includes(q); b.hidden = !ok; if (ok) shown++; });
+    const none = $("tableNone"); if (none) none.hidden = !!shown;
+    const inp = $("tableSearch");
+    if (inp && keepFocus) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   }
   function putOnTable(id, shiny) {
     const sh = SH(), c = G.byId(id); if (!c || sh.table.length >= TABLE_SLOTS) return;
     const s = S();
-    if (shiny) { if (!G.shinyOf(id)) return; s.shiny[id]--; }
+    if (shiny) { if (!G.shinyOf(id) || (s.owned[id] || 0) < 2) return; s.shiny[id]--; }
     else if (G.spareNormal(id) <= 0) return;
     s.owned[id]--; if (!s.owned[id]) delete s.owned[id];
     sh.table.push({ id: c.id, shiny: !!shiny, price: round5((shiny ? shinyValue(c) : valueOf(c)) * .8), t: Date.now() });
@@ -334,7 +347,7 @@
     else if (G.rank(best.rarity) >= 2) G.celebrate(G.rarityOf(best)); else G.sfx.flip();
   }
 
-  function wire() {
+  function wire(wasTyping) {
     const body = $("showBody");
     body.querySelectorAll("[data-buy]").forEach((b) => (b.onclick = () => buy(b.dataset.buy)));
     body.querySelectorAll("[data-haggle]").forEach((b) => (b.onclick = () => haggle(b.dataset.haggle)));
@@ -342,6 +355,7 @@
     if ($("repackBuy")) $("repackBuy").onclick = buyRepack;
     if ($("contestGo")) $("contestGo").onclick = enterContest;
     body.querySelectorAll("[data-put]").forEach((b) => (b.onclick = () => putOnTable(b.dataset.put, b.dataset.sh === "1")));
+    if ($("tableSearch")) { $("tableSearch").oninput = (e) => { tableQ = e.target.value; filterTable(false); }; filterTable(wasTyping); }
     body.querySelectorAll("[data-takeback]").forEach((b) => (b.onclick = () => takeBack(+b.dataset.takeback)));
     body.querySelectorAll("[data-price]").forEach((inp) => (inp.onchange = () => {
       const x = SH().table[+inp.dataset.price]; if (!x) return;
