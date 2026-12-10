@@ -45,7 +45,7 @@
 
   // ---------- Prizes ----------
   function pickCard(rarity) {
-    const cards = G.cards; if (!cards.length) return null;
+    const cards = G.packCards; if (!cards.length) return null;
     const has = new Set(cards.map((c) => G.rank(c.rarity)));
     const r = G.resolveRank(G.rank(rarity), "common", has);
     const pool = cards.filter((c) => G.rank(c.rarity) === r);

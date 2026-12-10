@@ -154,6 +154,12 @@ The **Mini games** tab has five games:
 
 
 
+
+## Promo cards ★
+- In **Make cards**, set **Promo → ★ Promo card**. Promo cards wear a gold ★ PROMO stamp and **never come out of packs**. They're also left out of the card shop, prize wheels, the advent calendar and the card show.
+- **Getting promos:** the Collector Tin includes a random promo, your own products can include a random promo or a specific one (**★ Promo card** in the product maker), and the codes **PROMOCARD**, **PROMOPACK** and **PROMOPARTY** give promos.
+- The Collection has a **★ Promos** set showing every promo card.
+
 ## Products (Card shop)
 The top of the **Card shop** has **Products** to buy with coins:
 - **Sealed products:** Booster Bundle (6 packs, 220), Collector Tin (4 packs + a guaranteed Epic or better card, 400), Elite Box (9 packs + a guaranteed Legendary card + Elite sleeves, 900), Mega Mystery Box (2 boxes of 10 + a 15% God Pack chance, 1,600) and Premium Collection (12 packs + a guaranteed shiny Exotic or better card, 3,500). Free packs and boxes go to the top of the Open packs page.

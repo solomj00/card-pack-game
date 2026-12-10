@@ -303,8 +303,8 @@
     const inner = cardInner(card, hidden);
     if (hidden) return inner;
     const g = card.graded ? card.grade || (card.shiny ? (save.shinyGrades || {})[card.id] : save.grades[card.id]) || 0 : 0;
-    return (card.shiny || g) ? inner.replace(/^<div class="card/, `<div class="card${card.shiny ? " is-shiny" : ""}${g ? " is-graded" : ""}`)
-      .replace(/<\/div>\s*$/, `${card.shiny ? '<span class="shiny-tag">✦ Shiny</span>' : ""}${g ? `<span class="grade-tag${g === 10 ? " ten" : ""}">Grade ${g}</span>` : ""}</div>`) : inner;
+    return (card.shiny || g || card.promo) ? inner.replace(/^<div class="card/, `<div class="card${card.shiny ? " is-shiny" : ""}${g ? " is-graded" : ""}${card.promo ? " is-promo" : ""}`)
+      .replace(/<\/div>\s*$/, `${card.promo ? '<span class="promo-tag">★ PROMO</span>' : ""}${card.shiny ? '<span class="shiny-tag">✦ Shiny</span>' : ""}${g ? `<span class="grade-tag${g === 10 ? " ten" : ""}">Grade ${g}</span>` : ""}</div>`) : inner;
   }
   function cardInner(card, hidden) {
     const [color, picBg] = TYPES[card.type] || ["#e6e0d8", "#f7f4ef"];
@@ -331,8 +331,9 @@
   // from the pack's pool. If the pool has no card of that rarity, it uses the
   // closest rarity it does have.
   // Which cards a pack can give: the cards picked for it, or its types, or everything
+  // Promo cards never come out of packs (only from products, codes and events)
   const poolFor = (pack) => {
-    const all = live();
+    const every = live(), all = every.filter((c) => !c.promo).length ? every.filter((c) => !c.promo) : every;
     let p = all;
     if (pack.cards && pack.cards.length) { const ids = new Set(pack.cards.map(String)); p = all.filter((c) => ids.has(String(c.id))); }
     else if (pack.types) p = all.filter((c) => pack.types.includes(c.type));
@@ -1304,7 +1305,7 @@
 
     // One set per pack
     const packs = allPacks().filter((p) => !p.limited);
-    if (setKey && setKey !== "shiny" && !packs.some((p, j) => packKey(p, j) === setKey)) setKey = null;
+    if (setKey && setKey !== "shiny" && setKey !== "promo" && !packs.some((p, j) => packKey(p, j) === setKey)) setKey = null;
     const shinyView = setKey === "shiny";
     const shinyFound = CARDS.filter((c) => shinyOf(c.id)).length, shinyCopies = CARDS.reduce((t, c) => t + shinyOf(c.id), 0);
     const setTile = (p, j) => {
@@ -1318,12 +1319,17 @@
     $("sets").innerHTML = packs.length ? `<div class="sets-head"><h3>Sets</h3><span class="muted">${fullSets} of ${packs.length} complete</span></div>
       <div class="sets-row"><button type="button" class="set-tile all" data-set="" aria-pressed="${!setKey}"><span class="set-pack all"><b>All</b></span>
         <span class="set-info"><b>All cards</b><small>${found} / ${CARDS.length} cards</small><span class="lvbar"><i style="width:${CARDS.length ? (found / CARDS.length) * 100 : 0}%"></i></span></span></button>
+        ${CARDS.some((c) => c.promo) ? (() => { const pr = CARDS.filter((c) => c.promo), got = pr.filter((c) => save.owned[c.id]).length;
+          return `<button type="button" class="set-tile promo-tile${got === pr.length ? " full" : ""}" data-set="promo" aria-pressed="${setKey === "promo"}"><span class="set-pack promo-pack"><b>★</b></span>
+          <span class="set-info"><b>★ Promos</b><small>${got} / ${pr.length} promo${pr.length === 1 ? "" : "s"}${got === pr.length ? " · ✓ Complete" : ""}</small><span class="lvbar"><i style="width:${(got / pr.length) * 100}%"></i></span></span></button>`; })() : ""}
         <button type="button" class="set-tile shiny-tile${shinyFound && shinyFound === CARDS.length ? " full" : ""}" data-set="shiny" aria-pressed="${shinyView}"><span class="set-pack shiny-pack"><b>✦</b></span>
           <span class="set-info"><b>✦ Shinies</b><small>${shinyFound} / ${CARDS.length} shiny${shinyFound && shinyFound === CARDS.length ? " · ✓ Complete" : ""}</small><span class="lvbar shiny-bar"><i style="width:${CARDS.length ? (shinyFound / CARDS.length) * 100 : 0}%"></i></span></span></button>
         ${packs.map(setTile).join("")}</div>` : "";
-    const setIdx = setKey ? packs.findIndex((p, j) => packKey(p, j) === setKey) : -1;
-    const setPool = setIdx >= 0 ? new Set(poolFor(packs[setIdx]).map((c) => c.id)) : null;
-    $("setBar").innerHTML = shinyView ? `<div class="set-bar shiny-setbar"><div><b>✦ Your shiny collection</b>
+    const promoView = setKey === "promo";
+    const setIdx = setKey && !promoView ? packs.findIndex((p, j) => packKey(p, j) === setKey) : -1;
+    const setPool = promoView ? new Set(CARDS.filter((c) => c.promo).map((c) => c.id)) : setIdx >= 0 ? new Set(poolFor(packs[setIdx]).map((c) => c.id)) : null;
+    $("setBar").innerHTML = promoView ? `<div class="set-bar promo-setbar"><div><b>★ Promo cards</b>
+      <span class="muted">Promos never come out of packs. Get them from products in the Card shop, reward codes and events.</span></div></div>` : shinyView ? `<div class="set-bar shiny-setbar"><div><b>✦ Your shiny collection</b>
       <span class="muted">${shinyFound} of ${CARDS.length} found · ${shinyCopies} shiny card${shinyCopies === 1 ? "" : "s"} in all · about 1 in 5 packs has a shiny</span></div>
       ${CO ? `<span class="muted">Worth ${coinTag(CARDS.reduce((t, c) => t + shinyOf(c.id) * sellValue({ ...c, shiny: true }), 0))}</span>` : ""}</div>`
       : setIdx >= 0 ? `<div class="set-bar"><div><b>${esc(packs[setIdx].name)} set</b>
@@ -1559,7 +1565,7 @@
     RARITIES, RARITY_KEYS, TYPES, esc, rank, weightOf, poolFor, resolveRank, packFace, packAttrs, cardHTML, byId,
     get cards() { return live(); },
     get myCards() { return myCards; },
-    get useSamples() { return useSamples; }, forceGodNext: (kind) => { forceGod = kind || true; }, shinyChance, shinyText, profiles, PROFILES_KEY, saveKeyFor, SAVE_KEY, playerMode, isMaker, publishedCount,
+    get useSamples() { return useSamples; }, get promos() { return live().filter((c) => c.promo); }, get packCards() { const l = live(), n = l.filter((c) => !c.promo); return n.length ? n : l; }, forceGodNext: (kind) => { forceGod = kind || true; }, shinyChance, shinyText, profiles, PROFILES_KEY, saveKeyFor, SAVE_KEY, playerMode, isMaker, publishedCount,
     get builtInCount() { return BUILT_IN; },
     saveMyCards(list) {
       myCards = list; syncCards(); renderBinder();

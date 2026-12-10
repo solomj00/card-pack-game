@@ -9,7 +9,7 @@
   const { esc, RARITIES, RARITY_KEYS, TYPES } = G;
   const typeNames = Object.keys(TYPES);
 
-  const blank = () => ({ id: null, name: "", type: typeNames[0] || "Normal", rarity: RARITY_KEYS[0], hp: 70, move: "Tackle", damage: 30, image: "", art: "" });
+  const blank = () => ({ id: null, name: "", type: typeNames[0] || "Normal", rarity: RARITY_KEYS[0], hp: 70, move: "Tackle", damage: 30, image: "", art: "", promo: false });
   // "" = follow the rarity (full picture for the top rarities), "framed" or "full"
   const artOf = (st) => st.art || (RARITIES[st.rarity]?.fullArt ? "full" : "framed");
   let s = blank();
@@ -63,7 +63,7 @@
     s.damage = num($("mkDmg").value, 0, 0, 999);
   }
   const asCard = (extra = {}) => ({ id: s.id || "c", custom: true, name: s.name || "Your card", type: s.type, rarity: s.rarity,
-    hp: s.hp, move: s.move, damage: s.damage, image: s.image, art: artOf(s), ...extra });
+    hp: s.hp, move: s.move, damage: s.damage, image: s.image, art: artOf(s), ...(s.promo ? { promo: true } : {}), ...extra });
 
   // ---------- Draw ----------
   const say = (t) => { $("mkMsg").innerHTML = t; };
@@ -89,6 +89,8 @@
       `<button type="button" class="chip" role="radio" aria-checked="${s.rarity === k}" data-r="${k}">${esc(RARITIES[k].symbol)} ${esc(RARITIES[k].label)}</button>`).join("");
     $("mkArt").innerHTML = [["framed", "Framed picture"], ["full", "Picture fills the card"], ["card", "Finished card"]].map(([v, l]) =>
       `<button type="button" class="chip" role="radio" aria-checked="${artOf(s) === v}" data-art="${v}">${l}</button>`).join("");
+    $("mkPromo").innerHTML = [[false, "Normal card"], [true, "★ Promo card"]].map(([v, l]) =>
+      `<button type="button" class="chip" role="radio" aria-checked="${!!s.promo === v}" data-promo="${v}">${l}</button>`).join("");
     const whole = artOf(s) === "card";
     $("mkHpL").hidden = whole; $("mkMoveRow").hidden = whole;
     $("mkArtNote").textContent = whole ? "Your picture is used as the whole card, exactly as uploaded. Name, type and rarity are still used for packs and your collection."
@@ -123,6 +125,10 @@
     const b = e.target.closest("[data-r]"); if (!b) return;
     read(); s.rarity = b.dataset.r; if (s.art !== "card") s.art = ""; paintForm(); paintPreview();
   });
+  $("mkPromo").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-promo]"); if (!b) return;
+    read(); s.promo = b.dataset.promo === "true"; paintForm(); paintPreview();
+  });
   $("mkArt").addEventListener("click", (e) => {
     const b = e.target.closest("[data-art]"); if (!b) return;
     read(); s.art = b.dataset.art; paintForm(); paintPreview();
@@ -152,7 +158,7 @@
     if (!G.saveMyCards(list)) { say("Your browser's storage is full. Delete some cards and try again."); return; }
     G.emit("makeCard", { n: made.length });
     const editing = !!s.id;
-    const keep = { type: s.type, rarity: s.rarity, hp: s.hp, move: s.move, damage: s.damage, art: s.art };
+    const keep = { type: s.type, rarity: s.rarity, hp: s.hp, move: s.move, damage: s.damage, art: s.art, promo: s.promo };
     reset(); Object.assign(s, editing ? {} : keep);          // keep settings handy for the next card
     say(editing ? "Card saved." : made.length > 1 ? `${made.length} cards added! <a href="#build">Put them in a pack →</a>`
       : `${esc(made[0].name)} added! <a href="#build">Put it in a pack →</a>`);
@@ -171,7 +177,7 @@
   $("mkMine").addEventListener("click", (e) => {
     const b = e.target.closest("[data-id]"); if (!b) return;
     const c = G.myCards.find((x) => x.id === b.dataset.id); if (!c) return;
-    batch = []; s = { id: c.id, name: c.name, type: c.type, rarity: c.rarity, hp: c.hp, move: c.move, damage: c.damage, image: c.image, art: c.art || "" };
+    batch = []; s = { id: c.id, name: c.name, type: c.type, rarity: c.rarity, hp: c.hp, move: c.move, damage: c.damage, image: c.image, art: c.art || "", promo: !!c.promo };
     $("mkDropT").textContent = "Choose a new picture (optional)";
     say(""); paint();
     $("mkForm").scrollIntoView({ behavior: "smooth", block: "start" });

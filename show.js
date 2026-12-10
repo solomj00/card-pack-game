@@ -39,7 +39,7 @@
   const GRADE_MULT = { 10: 6, 9: 3, 8: 2, 7: 1.5 };
 
   function stock() {
-    const cards = G.cards; if (!cards.length) return null;
+    const cards = G.packCards; if (!cards.length) return null;
     const r1 = rngFor(1), r2 = rngFor(2), r3 = rngFor(3), r4 = rngFor(4);
     const rare = pickN(r1, cards, Math.min(6, cards.length)).map((c) => { const m = .75 + r1() * .55; return { id: c.id, price: round5(valueOf(c) * m), deal: m < .9 }; });
     const shinyPool = cards.filter((c) => G.rank(c.rarity) >= 1).length >= 3 ? cards.filter((c) => G.rank(c.rarity) >= 1) : cards;
@@ -118,7 +118,7 @@
   function makeTrade() {
     const mine = G.cards.filter((c) => G.spareNormal(c.id) > 0); if (!mine.length) return null;
     const give = mine[Math.floor(Math.random() * mine.length)], v = valueOf(give);
-    let pool = G.cards.filter((c) => c.id !== give.id && valueOf(c) >= v * .7 && valueOf(c) <= v * 1.6);
+    let pool = G.packCards.filter((c) => c.id !== give.id && valueOf(c) >= v * .7 && valueOf(c) <= v * 1.6);
     if (!pool.length) pool = G.cards.filter((c) => c.id !== give.id); if (!pool.length) return null;
     const unowned = pool.filter((c) => !S().owned[c.id]);
     const get = (unowned.length && Math.random() < .7 ? unowned : pool)[Math.floor(Math.random() * (unowned.length && Math.random() < .7 ? unowned : pool).length)];
@@ -381,7 +381,7 @@
     G.toast(`Bea bought your ${esc(c.name)} for ${fmt(x.pay)} coins!`); G.sfx.flip(); paint();
   }
   function buyRepack() {
-    const cards = G.cards; if (!cards.length) return;
+    const cards = G.packCards; if (!cards.length) return;
     if (!G.spend(REPACK.price)) { G.toast("Not enough coins for a repack."); return; }
     const has = new Set(cards.map((c) => G.rank(c.rarity)));
     const KEYS = Object.keys(G.RARITIES), W = [60, 28, 9, 3];   // common, rare, epic, legendary

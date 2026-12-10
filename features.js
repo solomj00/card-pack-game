@@ -473,11 +473,14 @@
     CHAMPION: { coins: 15000, sgod: 1 },
     COLLECTOR: { packs: 5, boxes: 1 },
     SPINSPIN: { spin: 1, coins: 500 },
+    PROMOCARD: { promo: 1 },
+    PROMOPACK: { promo: 1, packs: 3 },
+    PROMOPARTY: { promo: 2, coins: 5000 },
     THEBIG50: { coins: 50000, boxes: 2, god: 1, sgod: 1 },
   };
   const prizeText = (c) => [c.coins && `${fmt(c.coins)} coins`, c.packs && `${c.packs} free pack${c.packs > 1 ? "s" : ""}`,
     c.boxes && `${c.boxes} free box${c.boxes > 1 ? "es" : ""} of 10`, c.spin && "a free wheel spin",
-    c.god && `${c.god} free God Pack${c.god > 1 ? "s" : ""}`, c.sgod && `${c.sgod} free Shiny God Pack${c.sgod > 1 ? "s" : ""}`]
+    c.promo && `${c.promo} promo card${c.promo > 1 ? "s" : ""}`, c.god && `${c.god} free God Pack${c.god > 1 ? "s" : ""}`, c.sgod && `${c.sgod} free Shiny God Pack${c.sgod > 1 ? "s" : ""}`]
     .filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1");
   function redeem(raw) {
     const code = String(raw || "").trim().toUpperCase().replace(/\s+/g, ""), c = CODES[code], s = S();
@@ -493,6 +496,12 @@
     if (c.boxes) s.advent.boxes = (s.advent.boxes || 0) + c.boxes;
     if (c.spin) s.lastFree = 0;
     if (c.coins) G.earn(c.coins);
+    const promos = [];
+    for (let k = 0; k < (c.promo || 0); k++) {
+      const all = G.promos, pc = all[Math.floor(Math.random() * all.length)];
+      if (pc) { s.owned[pc.id] = (s.owned[pc.id] || 0) + 1; promos.push(pc.name); } else G.earn(1000);
+    }
+    if (c.promo && !promos.length) G.toast("No promo cards exist yet, so you got 1,000 coins instead.");
     G.store(); G.renderBinder(); paintCodes();
     G.celebrate({ hype: 4, glow: "#ff9bf0" });
     const where = c.god || c.sgod || c.packs || c.boxes ? " Free packs wait on the <b>Open packs</b> page." : c.spin ? " Your free spin is ready!" : "";

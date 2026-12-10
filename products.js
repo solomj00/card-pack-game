@@ -14,7 +14,7 @@
   // packs / boxes / god = free tokens (used on the Open packs page); card = a guaranteed card of that rarity or better
   const SEALED = [
     { id: "bundle", name: "Booster Bundle", icon: "🎁", price: 220, color: "#3a7bff", gives: { packs: 6 }, text: "6 packs to open" },
-    { id: "tin", name: "Collector Tin", icon: "🥫", price: 400, color: "#c9a227", gives: { packs: 4, card: "epic" }, text: "4 packs + a guaranteed Epic or better card" },
+    { id: "tin", name: "Collector Tin", icon: "🥫", price: 450, color: "#c9a227", gives: { packs: 4, card: "epic", promo: "any" }, text: "4 packs + a guaranteed Epic or better card + a promo card" },
     { id: "elite", name: "Elite Box", icon: "🎒", price: 900, color: "#8b5cf6", gives: { packs: 9, card: "legendary", sleeve: "elite" }, text: "9 packs + a guaranteed Legendary card + Elite sleeves" },
     { id: "mega", name: "Mega Mystery Box", icon: "📦", price: 1600, color: "#ff2e7e", gives: { boxes: 2, godChance: .15 }, text: "2 boxes of 10 packs + a 15% chance at a God Pack" },
     { id: "premium", name: "Premium Collection", icon: "💎", price: 3500, color: "#1ec8ff", gives: { packs: 12, card: "exotic", shiny: true }, text: "12 packs + a guaranteed shiny Exotic or better card" },
@@ -56,7 +56,7 @@
   const allSealed = () => SEALED.concat(myProducts);
   const textOf = (gv) => [gv.packs && `${gv.packs} pack${gv.packs > 1 ? "s" : ""}`, gv.boxes && `${gv.boxes} box${gv.boxes > 1 ? "es" : ""} of 10`,
     gv.card && `a guaranteed ${gv.shiny ? "shiny " : ""}${G.RARITIES[gv.card] ? G.RARITIES[gv.card].label : gv.card} or better card`,
-    gv.coins && `${fmt(gv.coins)} coins`, gv.godChance >= 1 ? "a God Pack" : gv.godChance ? `a ${Math.round(gv.godChance * 100)}% chance at a God Pack` : "",
+    gv.promo && (gv.promo === "any" ? "a promo card" : `the promo ${(G.byId(gv.promo) || { name: "card" }).name}`), gv.coins && `${fmt(gv.coins)} coins`, gv.godChance >= 1 ? "a God Pack" : gv.godChance ? `a ${Math.round(gv.godChance * 100)}% chance at a God Pack` : "",
     gv.sgodChance >= 1 ? "a Shiny God Pack" : gv.sgodChance ? `a ${Math.round(gv.sgodChance * 100)}% chance at a Shiny God Pack` : ""]
     .filter(Boolean).join(" + ") || "A surprise!";
 
@@ -77,7 +77,7 @@
 
   // ---------- Buying ----------
   function pickCard(rarity) {
-    const cards = G.cards; if (!cards.length) return null;
+    const cards = G.packCards; if (!cards.length) return null;
     const has = new Set(cards.map((c) => G.rank(c.rarity)));
     const r = G.resolveRank(G.rank(rarity), rarity, has);
     const pool = cards.filter((c) => G.rank(c.rarity) === r);
@@ -102,13 +102,21 @@
         got.push(`${card.shiny ? "✦ shiny " : ""}${card.name}`);
       }
     }
+    // Promo card: a chosen one, or a random promo
+    let promo = null;
+    if (gv.promo) {
+      const all = G.promos, pick = gv.promo !== "any" ? all.find((c) => String(c.id) === String(gv.promo)) : null;
+      promo = pick || all[Math.floor(Math.random() * all.length)] || null;
+      if (promo) { s.owned[promo.id] = (s.owned[promo.id] || 0) + 1; s.best = Math.max(s.best, G.rank(promo.rarity)); got.push(`★ promo ${promo.name}`); }
+    }
+    if (!card && promo) card = promo;
     s.products = s.products || {}; s.products[p.id] = (s.products[p.id] || 0) + 1;
     G.store(); G.renderBinder(); G.emit("buy", { product: p.id });
     unbox(p, got, card);
     paint();
   }
   // ---------- The unboxing show ----------
-  const iconFor = (x) => /SHINY GOD/.test(x) ? "✦" : /GOD/.test(x) ? "🌟" : /box/.test(x) ? "📦" : /pack/.test(x) ? "🎴" : /coin/.test(x) ? "🪙" : /sleeve/i.test(x) ? "🃏" : "⭐";
+  const iconFor = (x) => /promo/.test(x) ? "🏅" : /SHINY GOD/.test(x) ? "✦" : /GOD/.test(x) ? "🌟" : /box/.test(x) ? "📦" : /pack/.test(x) ? "🎴" : /coin/.test(x) ? "🪙" : /sleeve/i.test(x) ? "🃏" : "⭐";
   function unbox(p, got, card) {
     const calm = G.calm, wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
     const el = document.createElement("div");
@@ -216,6 +224,8 @@
         <div class="pm-field">Boxes of 10<div class="chips">${pick("boxes", [0, 1, 2, 3, 5], gv.boxes || 0, (v) => v)}</div></div>
         <div class="pm-field">Guaranteed card<div class="chips">${pick("card", ["", ...R.slice(1)], gv.card || "", (v) => (v ? G.RARITIES[v].label + "+" : "None"))}</div></div>
         ${gv.card ? `<div class="pm-field">Make it shiny?<div class="chips">${pick("shiny", ["false", "true"], String(!!gv.shiny), (v) => (v === "true" ? "✦ Shiny" : "Normal"))}</div></div>` : ""}
+        ${G.promos.length ? `<div class="pm-field">★ Promo card<div class="chips">${pick("promo", ["", "any", ...G.promos.map((c) => String(c.id))], gv.promo || "", (v) => (!v ? "None" : v === "any" ? "Random promo" : esc((G.byId(v) || {}).name || v)))}</div></div>`
+          : `<p class="muted small">Tip: mark a card as a ★ Promo in Make cards to put promos in your products.</p>`}
         <div class="pm-field">Coins inside<div class="chips">${pick("coins", [0, 500, 1000, 5000, 10000, 50000], gv.coins || 0, (v) => (v ? fmt(v) : "None"))}</div></div>
         <div class="pm-field">🌟 God Pack chance<div class="chips">${pick("godChance", [0, .05, .15, .5, 1], gv.godChance || 0, (v) => (v >= 1 ? "Always" : v ? Math.round(v * 100) + "%" : "None"))}</div></div>
         <div class="pm-field">✦ Shiny God Pack chance<div class="chips">${pick("sgodChance", [0, .05, .15, .5, 1], gv.sgodChance || 0, (v) => (v >= 1 ? "Always" : v ? Math.round(v * 100) + "%" : "None"))}</div></div>
@@ -234,6 +244,7 @@
       if (k === "icon" || k === "color") draft[k] = v;
       else if (k === "card") { draft.gives.card = v; if (!v) draft.gives.shiny = false; }
       else if (k === "shiny") draft.gives.shiny = v === "true";
+      else if (k === "promo") draft.gives.promo = v;
       else draft.gives[k] = +v;
       paint();
     }));
@@ -242,7 +253,7 @@
       keep();
       if (!draft.name) { G.toast("Give your product a name first."); $("pmName").focus(); return; }
       const gv = draft.gives;
-      if (!gv.packs && !gv.boxes && !gv.card && !gv.coins && !gv.godChance && !gv.sgodChance) { G.toast("Put something inside your product first!"); return; }
+      if (!gv.packs && !gv.boxes && !gv.card && !gv.promo && !gv.coins && !gv.godChance && !gv.sgodChance) { G.toast("Put something inside your product first!"); return; }
       const p = { ...draft, mine: true, text: textOf(gv) };
       if (draft.id) myProducts = myProducts.map((x) => (x.id === draft.id ? p : x));
       else { p.id = "my-" + Date.now().toString(36); myProducts.push(p); }

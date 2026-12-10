@@ -1863,3 +1863,12 @@ body.bx-lock { overflow: hidden; }
 .ubx.done .ubx-foot > b, .ubx.done .ubx-foot .actions { opacity: 1; pointer-events: auto; }
 .ubx.done { cursor: default; }
 @media (max-width: 520px) { .ubx-item { width: 80px; } .ubx-item span { font-size: 34px; } }
+
+/* =====================  Promo cards  ===================== */
+.card.is-promo { box-shadow: 0 0 0 2px #ffcf33, 0 0 14px rgba(255,207,51,.45); }
+.promo-tag { position: absolute; top: 30px; right: 6px; z-index: 4; font: 900 9px/1 var(--body-font); letter-spacing: .08em; padding: 4px 7px; border-radius: 999px; color: #2a1e00;
+  background: linear-gradient(90deg, #fff3c4, #ffcf33, #c58b14); box-shadow: 0 2px 6px rgba(0,0,0,.4), 0 0 10px rgba(255,207,51,.6); transform: rotate(6deg); }
+.set-pack.promo-pack { background: linear-gradient(135deg, #fff3c4, #ffcf33 45%, #c58b14); }
+.set-pack.promo-pack b { font-size: 22px; color: #fff; text-shadow: 0 0 8px rgba(0,0,0,.4); }
+.promo-tile[aria-pressed="true"] { border-color: #ffcf33; box-shadow: 0 0 0 1px #ffcf33, 0 0 18px rgba(255,207,51,.35); }
+.promo-setbar { background: rgba(255,207,51,.08); border-color: rgba(255,207,51,.45); }

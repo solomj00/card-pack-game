@@ -216,7 +216,7 @@
     const owned = G.save.owned;
     const f = [["missing", "Missing"], ["all", "All"], ...RARITY_KEYS.map((k) => [k, RARITIES[k].label])];
     $("shopFilters").innerHTML = f.map(([v, l]) => `<button class="chip" aria-pressed="${shopFilter === v}" data-sf="${v}">${esc(l)}</button>`).join("");
-    const list = G.cards.filter((c) => (shopFilter === "all" || (shopFilter === "missing" ? !owned[c.id] : c.rarity === shopFilter))
+    const list = G.packCards.filter((c) => (shopFilter === "all" || (shopFilter === "missing" ? !owned[c.id] : c.rarity === shopFilter))
       && (!shopQ || `${c.name} ${c.type}`.toLowerCase().includes(shopQ.toLowerCase())));
     $("shopGrid").innerHTML = list.length ? list.map((c) => {
       const n = owned[c.id] || 0, price = G.buyPrice(c);
