@@ -1758,3 +1758,12 @@ body.bx-lock { overflow: hidden; }
 .pack-graded { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: #e9eef7; }
 .graded-odd span:first-child { color: #e9eef7; font-weight: 700; }
 .graded-odd .bar i { background: linear-gradient(90deg, #c9d3e6, #ffcf33) !important; }
+.code-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
+.code-used h3 { margin: 0 0 8px; font: 700 15px var(--title-font); color: #fff; }
+.code-used ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 280px; overflow-y: auto; }
+.code-used li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.04); }
+.code-used li b { color: #ffe38a; letter-spacing: .04em; }
+.code-used li span { font-size: 13px; }
+.code-used li small { color: var(--muted); font-size: 11px; }
+.code-used li.new { background: rgba(95,224,165,.15); outline: 1px solid #5fe0a5; animation: ww-pop .5s; }
+@media (max-width: 760px) { .code-cols { grid-template-columns: minmax(0, 1fr); } .code-used li { grid-template-columns: minmax(0, 1fr) auto; } .code-used li span { grid-column: 1 / -1; grid-row: 2; } }

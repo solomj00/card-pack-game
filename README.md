@@ -192,7 +192,7 @@ Several people can play on the same computer. Tap your name at the bottom of the
 
 
 ## Reward codes
-**Rewards → Got a code? 🎁** lets you type a reward code. Each code works once per player. A link ending in `#code=CODE` redeems it straight away. To add codes, edit `CODES` in `features.js`. `god` and `sgod` give free God Packs and Shiny God Packs, which appear as buttons on the Open packs page.
+**Rewards → Got a code? 🎁** lets you type a reward code. Each code works once per player, and codes you redeem show up in **Codes you've used** next to the box, with their prize and date. A link ending in `#code=CODE` redeems it straight away. To add codes, edit `CODES` in `features.js`. `god` and `sgod` give free God Packs and Shiny God Packs, which appear as buttons on the Open packs page.
 
 ## Move to another device
 Your game is saved in the browser on each device. To move it, for example from your PC to your phone:

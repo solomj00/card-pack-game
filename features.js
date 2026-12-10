@@ -485,7 +485,7 @@
     if (!code) return;
     if (!c) { G.toast("That code doesn't work. Check the spelling!"); return; }
     if (s.codes[code]) { G.toast("You've already used that code."); return; }
-    s.codes[code] = Date.now();
+    s.codes[code] = Date.now(); lastCode = code;
     s.advent = s.advent || {};
     if (c.god) s.advent.god = (s.advent.god || 0) + c.god;
     if (c.sgod) s.advent.sgod = (s.advent.sgod || 0) + c.sgod;
@@ -498,14 +498,24 @@
     const where = c.god || c.sgod || c.packs || c.boxes ? " Free packs wait on the <b>Open packs</b> page." : c.spin ? " Your free spin is ready!" : "";
     G.toast(`🎁 Code redeemed! You got ${prizeText(c)}.${where}`, 7000);
   }
+  let lastCode = "";
   function paintCodes() {
     const el = $("codePanel"); if (!el) return;
-    const s = S(), a = s.advent || {};
+    const s = S(), a = s.advent || {}, used = Object.entries(s.codes || {}).filter(([k]) => CODES[k]).sort((x, y) => y[1] - x[1]);
     el.innerHTML = `<div class="panel-head"><div><h2>Got a code? 🎁</h2><p>Type a reward code to get a prize. Each code works once per player.</p></div></div>
-      <form class="code-form" id="rewardCodeForm"><input id="rewardCodeIn" placeholder="Enter code" aria-label="Reward code" autocomplete="off" autocapitalize="characters">
-        <button type="submit" class="btn">Redeem</button></form>
-      ${a.god > 0 || a.sgod > 0 ? `<p class="code-have">Waiting for you: ${a.sgod > 0 ? `<b>✦ ${a.sgod} Shiny God Pack${a.sgod > 1 ? "s" : ""}</b>` : ""}${a.sgod > 0 && a.god > 0 ? " and " : ""}${a.god > 0 ? `<b>🌟 ${a.god} God Pack${a.god > 1 ? "s" : ""}</b>` : ""}
-        <a class="btn small god-btn" href="#play">Go open ${a.god + (a.sgod || 0) > 1 ? "them" : "it"}!</a></p>` : ""}`;
+      <div class="code-cols">
+        <div>
+          <form class="code-form" id="rewardCodeForm"><input id="rewardCodeIn" placeholder="Enter code" aria-label="Reward code" autocomplete="off" autocapitalize="characters">
+            <button type="submit" class="btn">Redeem</button></form>
+          ${a.god > 0 || a.sgod > 0 ? `<p class="code-have">Waiting for you: ${a.sgod > 0 ? `<b>✦ ${a.sgod} Shiny God Pack${a.sgod > 1 ? "s" : ""}</b>` : ""}${a.sgod > 0 && a.god > 0 ? " and " : ""}${a.god > 0 ? `<b>🌟 ${a.god} God Pack${a.god > 1 ? "s" : ""}</b>` : ""}
+            <a class="btn small god-btn" href="#play">Go open ${a.god + (a.sgod || 0) > 1 ? "them" : "it"}!</a></p>` : ""}
+        </div>
+        <div class="code-used">
+          <h3>Codes you've used <span class="muted">(${used.length} of ${Object.keys(CODES).length})</span></h3>
+          ${used.length ? `<ul>${used.map(([k, t]) => `<li class="${k === lastCode ? "new" : ""}"><b>${esc(k)}</b><span>${esc(prizeText(CODES[k]))}</span><small>${new Date(t).toLocaleDateString()}</small></li>`).join("")}</ul>`
+            : `<p class="muted">No codes used yet. Codes you redeem show up here.</p>`}
+        </div>
+      </div>`;
     $("rewardCodeForm").onsubmit = (e) => { e.preventDefault(); redeem($("rewardCodeIn").value); };
   }
 
