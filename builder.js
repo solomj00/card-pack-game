@@ -17,13 +17,14 @@
   const FINISHES = [["matte", "Matte"], ["glossy", "Glossy"], ["holo", "Holo foil"]];
   const COVERS = [["auto", "Surprise"], ["card", "Pick a card"], ["upload", "Upload"], ["none", "No art"]];
   const LUCK = [[1, "Normal"], [2, "Lucky ×2"], [4, "Super lucky ×4"]];
+  const SHINY = [[0, "None"], [20, "1 in 20"], [10, "1 in 10"], [5, "1 in 5"], [3, "1 in 3"], [2, "1 in 2"], [1, "Every pack"]];
   const ART_SIZES = [["window", "In a window"], ["whole", "Covers the whole pack"]];
   const POOLS = [["all", "Every card"], ["types", "By type"], ["pick", "Pick cards"]];
 
   const fresh = () => ({
     id: null, name: "MY PACK", color: "#ff4f6d", color2: "#ffc929", pattern: "stripes", finish: "glossy",
     coverMode: "auto", coverCard: null, coverImg: "", artSize: "window", showName: true, count: 5,
-    guarantee: RARITY_KEYS[1] || "", luck: 1, types: [], poolMode: "all", cards: [],
+    guarantee: RARITY_KEYS[1] || "", luck: 1, shinyEvery: 5, types: [], poolMode: "all", cards: [],
     priceMode: "auto", price: 0,
   });
   let pickQ = "", pickR = "";
@@ -38,6 +39,7 @@
     const bits = [`${n} card${n === 1 ? "" : "s"}`];
     if (st.guarantee) bits.push(`1 ${RARITIES[st.guarantee].label.toLowerCase()} or better`);
     if (st.luck > 1) bits.push(`${st.luck}× luck`);
+    if (st.shinyEvery !== 5) bits.push(st.shinyEvery === 0 ? "no shinies" : st.shinyEvery === 1 ? "shiny every pack" : `shiny 1 in ${st.shinyEvery}`);
     const picked = st.poolMode === "pick" ? st.cards.filter((id) => G.byId(id)) : [];
     if (st.poolMode === "pick" && picked.length) bits.push(`${picked.length} picked card${picked.length === 1 ? "" : "s"}`);
     if (st.poolMode === "types" && st.types.length) bits.push(st.types.join(", "));
@@ -50,7 +52,7 @@
       artSize: st.coverMode === "none" ? "window" : st.artSize, showName: st.showName,
       types: st.poolMode === "types" && st.types.length ? st.types.slice() : undefined,
       cards: picked.length ? picked.map(String) : undefined,
-      luck: st.luck, slots, about: bits.join(" · "),
+      luck: st.luck, shinyEvery: st.shinyEvery, slots, about: bits.join(" · "),
       ...(st.priceMode === "custom" ? { price: Math.max(0, Math.round(+st.price || 0)) } : {}),
     };
   }
@@ -58,7 +60,7 @@
     id: p.id, name: p.name, color: p.color, color2: p.color2 || p.color, pattern: p.pattern || "crimp",
     finish: p.finish || "matte", coverMode: p.coverMode || (p.coverImg ? "upload" : p.coverCard != null ? "card" : "auto"),
     coverCard: p.coverCard ?? null, coverImg: p.coverImg || "", artSize: p.artSize || "window", showName: p.showName !== false, count: p.slots.length,
-    guarantee: (p.slots.find((x) => G.rank(x.min) >= 1) || {}).min || "", luck: p.luck || 1, types: p.types || [],
+    guarantee: (p.slots.find((x) => G.rank(x.min) >= 1) || {}).min || "", luck: p.luck || 1, shinyEvery: typeof p.shinyEvery === "number" ? p.shinyEvery : 5, types: p.types || [],
     priceMode: typeof p.price === "number" ? "custom" : "auto", price: typeof p.price === "number" ? p.price : 0,
     poolMode: p.cards && p.cards.length ? "pick" : p.types && p.types.length ? "types" : "all", cards: (p.cards || []).map(String),
   });
@@ -85,7 +87,8 @@
   function paintPreview() {
     const pack = toPack();
     $("wsPreview").innerHTML = `<div class="pack big-pack" ${G.packAttrs(pack)}>${G.packFace(pack)}</div>`;
-    $("wsOdds").innerHTML = `<div class="odds-title">Chance per pack</div>` + odds(pack).map(([r, p]) =>
+    const sc = G.shinyChance(pack);
+    $("wsOdds").innerHTML = `<div class="odds-title">Chance per pack</div><div class="odd shiny-odd"><span>✦ Shiny</span><span class="bar"><i style="width:${sc ? Math.max(2, sc * 100) : 0}%"></i></span><b>${sc ? pct(sc) : "0%"}</b></div>` + odds(pack).map(([r, p]) =>
       `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(2, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("");
     if (G.coinsOn) {
       const price = G.priceOf(pack), back = G.packValue(pack);
@@ -110,6 +113,7 @@
     $("wsFinish").innerHTML = FINISHES.map(([v, l]) => chip("finish", v, l, s.finish === v)).join("");
     $("wsCoverMode").innerHTML = COVERS.map(([v, l]) => chip("coverMode", v, l, s.coverMode === v)).join("");
     $("wsLuck").innerHTML = LUCK.map(([v, l]) => chip("luck", v, l, s.luck === v)).join("");
+    $("wsShiny").innerHTML = SHINY.map(([v, l]) => chip("shinyEvery", v, l, s.shinyEvery === v)).join("");
     $("wsPriceF").hidden = !G.coinsOn;
     $("wsPriceMode").innerHTML = [["auto", "Auto"], ["custom", "Set my own"]].map(([v, l]) => chip("priceMode", v, l, s.priceMode === v)).join("");
     $("wsPriceRow").hidden = s.priceMode !== "custom";
@@ -204,7 +208,7 @@
       b.setAttribute("aria-pressed", s.cards.map(String).includes(id));
       paintPickSum(); paintPreview(); say("");
     } else if (b.dataset.g) {
-      const v = b.dataset.g === "luck" ? +b.dataset.v : b.dataset.v;
+      const v = b.dataset.g === "luck" || b.dataset.g === "shinyEvery" ? +b.dataset.v : b.dataset.v;
       s[b.dataset.g] = v;
       if (b.dataset.g === "priceMode" && v === "custom" && !s.price) { const { price, ...auto } = toPack({ ...s, priceMode: "auto" }); s.price = G.priceOf(auto); }
       if (b.dataset.g === "coverMode" && v === "card" && s.coverCard == null) {

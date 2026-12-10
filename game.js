@@ -394,7 +394,7 @@
     if (!CO) return 0;
     if (typeof pack.price === "number") return pack.price;
     const base = pack.slots.length * (CO.perCard || 0) + pack.slots.reduce((t, s) => t + ((CO.guaranteeExtra || {})[s.min] || 0), 0);
-    const mult = (CO.luckPrice || {})[pack.luck || 1] || 1;
+    const mult = ((CO.luckPrice || {})[pack.luck || 1] || 1) * (1 + Math.max(0, shinyChance(pack) - .2) * 1.5);
     return Math.max(5, Math.round((base * mult) / 5) * 5);
   }
   // Average coins you'd get back by selling everything in the pack
@@ -405,7 +405,7 @@
       const opts = RARITY_KEYS.slice(Math.max(0, rank(slot.min)));
       const total = opts.reduce((a, k) => a + weightOf(k, pack.luck || 1), 0);
       return t + opts.reduce((a, k) => a + (weightOf(k, pack.luck || 1) / total) * ((CO.sell || {})[RARITY_KEYS[resolveRank(rank(k), slot.min, has)]] || 0), 0);
-    }, 0);
+    }, 0) * (1 + shinyChance(pack) * (SHINY_MULT - 1) / Math.max(1, pack.slots.length));
   }
   const boxPrice = (pack, n = 10) => (CO ? Math.round((priceOf(pack) * n * (CO.boxDiscount || 1)) / 5) * 5 : 0);
   const spinHours = () => (CO ? CO.spinEveryHours || CO.freeEveryHours || 4 : 4);
@@ -415,7 +415,10 @@
   const marketMult = (c, day = dayKey()) => .7 + (hash(day + ":" + c.id + ":" + c.name) % 81) / 100;
   const yesterday = () => dayKey(Date.now() - 864e5);
   const baseSell = (c) => (CO ? (CO.sell || {})[c.rarity] || 0 : 0);
-  const SHINY_MULT = 5, SHINY_PACK_CHANCE = 1 / 5, GOD_CHANCE = 1 / 500;   // 1 in 5 packs has a shiny
+  const SHINY_MULT = 5, SHINY_PACK_CHANCE = 1 / 5, GOD_CHANCE = 1 / 500;   // 1 in 5 packs has a shiny (unless the pack says otherwise)
+  // Each pack can set its own shiny odds: shinyEvery = N means 1 in N packs (0 = no shinies)
+  const shinyChance = (pack) => { const n = pack && typeof pack.shinyEvery === "number" ? pack.shinyEvery : 1 / SHINY_PACK_CHANCE; return n > 0 ? 1 / n : 0; };
+  const shinyText = (pack) => { const p = shinyChance(pack); return !p ? "No shinies" : p >= 1 ? "A shiny in every pack!" : `1 in ${Math.round(1 / p)} packs`; };
   const sellValue = (c) => { const b = baseSell(c); return b ? Math.max(1, Math.round(b * marketMult(c) * (c.shiny ? SHINY_MULT : 1))) : 0; };
   const marketTrend = (c) => { const a = marketMult(c, yesterday()), b = marketMult(c); return b > a + .02 ? "up" : b < a - .02 ? "down" : "flat"; };
   const ensure = () => { save.shiny = save.shiny || {}; save.grades = save.grades || {}; save.fav = save.fav || []; save.top = save.top || []; };
@@ -613,6 +616,7 @@
       ${pack.limited ? '<p class="lim-clock"></p>' : ""}
       ${hits.length ? `<div class="pick-hits"><span>Best hits</span><div>${hits.map(thumb).join("")}</div></div>` : ""}
       ${CO ? `<p class="pack-price">${priceOf(pack) ? coinTag(priceOf(pack)) + " a pack" : '<b class="free">Free</b>'}</p>` : ""}
+      <p class="pack-shiny${shinyChance(pack) ? "" : " none"}">✦ Shiny: ${shinyText(pack)}</p>
       <button type="button" class="mini-btn" data-see="${i}">See pack</button></div>`;
   }
 
@@ -717,7 +721,8 @@
           ${pack.limited ? '<p class="lim-clock"></p>' : ""}
           <div class="actions pp-acts"><button type="button" class="btn${fm === "god" ? " god-btn" : ""}" id="ppOpen">${fm === "god" ? "🎄 Open your God Pack!" : fm === "daily" ? "Open free 🎁" : fm === "advent" ? "Open free 🎄" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
             <button type="button" class="btn alt${adv().boxes > 0 ? " advent-box" : ""}" id="ppBox">Box of 10${adv().boxes > 0 ? " · free 🎄" : CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
-          <div class="pp-odds"><b>Chance per pack</b>${odds.map(([r, p]) => `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(p ? 2 : 0, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("")}</div>
+          <div class="pp-odds"><b>Chance per pack</b>
+            <div class="odd shiny-odd"><span>✦ Shiny</span><span class="bar"><i style="width:${Math.max(shinyChance(pack) ? 2 : 0, shinyChance(pack) * 100)}%"></i></span><b>${shinyChance(pack) ? pct(shinyChance(pack)) : "0%"}</b></div>${odds.map(([r, p]) => `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(p ? 2 : 0, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("")}</div>
           <div class="pp-have"><span>You have <b>${have}</b> of <b>${pool.length}</b> cards from this pack</span><span class="lvbar wide"><i style="width:${pool.length ? (have / pool.length) * 100 : 0}%"></i></span></div>
           ${pityOn() ? `<p class="pity left">Bad-luck protection: ${esc(RARITIES[norm(PITY.rarity)].label)} or better within <b>${pityLeft()}</b> pack${pityLeft() === 1 ? "" : "s"}</p>` : ""}
         </div>
@@ -805,7 +810,7 @@
     const pulls = slots.map((slot) => pull(slot.min, pool, god ? 3 : packDef.luck || 1)).filter(Boolean)
       .sort((a, b) => rank(a.rarity) - rank(b.rarity));
     // About 1 in 5 packs has one shiny card in it
-    if (pulls.length && Math.random() < SHINY_PACK_CHANCE) { const k = Math.floor(Math.random() * pulls.length); pulls[k] = { ...pulls[k], shiny: true }; }
+    if (pulls.length && Math.random() < shinyChance(packDef)) { const k = Math.floor(Math.random() * pulls.length); pulls[k] = { ...pulls[k], shiny: true }; }
     const seen = {};
     const isNew = pulls.map((c) => { const n = !save.owned[c.id] && !seen[c.id]; seen[c.id] = 1; return n; });
     save.packs++;
@@ -1509,7 +1514,7 @@
     RARITIES, RARITY_KEYS, TYPES, esc, rank, weightOf, poolFor, resolveRank, packFace, packAttrs, cardHTML, byId,
     get cards() { return live(); },
     get myCards() { return myCards; },
-    get useSamples() { return useSamples; }, profiles, PROFILES_KEY, saveKeyFor, SAVE_KEY, playerMode, isMaker, publishedCount,
+    get useSamples() { return useSamples; }, shinyChance, shinyText, profiles, PROFILES_KEY, saveKeyFor, SAVE_KEY, playerMode, isMaker, publishedCount,
     get builtInCount() { return BUILT_IN; },
     saveMyCards(list) {
       myCards = list; syncCards(); renderBinder();

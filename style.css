@@ -1702,3 +1702,9 @@ body.bx-lock { overflow: hidden; }
   .who-pick, .who.add { padding: 12px 6px; }
   .who .av { --s: 54px !important; width: 54px; height: 54px; font-size: 26px; }
 }
+
+/* Shiny odds */
+.shiny-odd span:first-child { color: #9ff8ff; font-weight: 700; }
+.shiny-odd .bar i { background: linear-gradient(90deg, #7af6ff, #b38cff, #ff9bf0) !important; }
+.pack-shiny { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: #9ff8ff; }
+.pack-shiny.none { color: var(--muted); font-weight: 600; }
