@@ -410,9 +410,25 @@
 
   // =================== Reward codes ===================
   // Each code works once per player. god / sgod = free God / Shiny God Packs (used on the Open packs page).
+  // Prizes: coins, packs (free packs), boxes (free boxes of 10), spin (free wheel spin), god, sgod
   const CODES = {
-    GODPACKS: { god: 1, sgod: 1, text: "a free God Pack and a free Shiny God Pack" },
+    GODPACKS:   { god: 1, sgod: 1 },
+    STARTER:    { coins: 1000, packs: 3 },
+    COINRAIN:   { coins: 5000 },
+    MEGACOINS:  { coins: 25000 },
+    FREEPACKS:  { packs: 5 },
+    BOXTIME:    { boxes: 1 },
+    SPINME:     { spin: 1 },
+    GODMODE:    { god: 1 },
+    SPARKLE:    { sgod: 1 },
+    SHINYSNOW:  { sgod: 1, coins: 2500 },
+    MERRYXMAS:  { coins: 10000, boxes: 1, god: 1 },
+    JACKPOT:    { coins: 100000 },
   };
+  const prizeText = (c) => [c.coins && `${fmt(c.coins)} coins`, c.packs && `${c.packs} free pack${c.packs > 1 ? "s" : ""}`,
+    c.boxes && `${c.boxes} free box${c.boxes > 1 ? "es" : ""} of 10`, c.spin && "a free wheel spin",
+    c.god && `${c.god} free God Pack${c.god > 1 ? "s" : ""}`, c.sgod && `${c.sgod} free Shiny God Pack${c.sgod > 1 ? "s" : ""}`]
+    .filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1");
   function redeem(raw) {
     const code = String(raw || "").trim().toUpperCase().replace(/\s+/g, ""), c = CODES[code], s = S();
     s.codes = s.codes || {};
@@ -423,10 +439,14 @@
     s.advent = s.advent || {};
     if (c.god) s.advent.god = (s.advent.god || 0) + c.god;
     if (c.sgod) s.advent.sgod = (s.advent.sgod || 0) + c.sgod;
+    if (c.packs) s.advent.packs = (s.advent.packs || 0) + c.packs;
+    if (c.boxes) s.advent.boxes = (s.advent.boxes || 0) + c.boxes;
+    if (c.spin) s.lastFree = 0;
     if (c.coins) G.earn(c.coins);
-    G.store(); paintCodes();
+    G.store(); G.renderBinder(); paintCodes();
     G.celebrate({ hype: 4, glow: "#ff9bf0" });
-    G.toast(`🎁 Code redeemed! You got ${c.text}. Find ${c.god || c.sgod ? "them on the <b>Open packs</b> page" : "it in your wallet"}.`, 7000);
+    const where = c.god || c.sgod || c.packs || c.boxes ? " Free packs wait on the <b>Open packs</b> page." : c.spin ? " Your free spin is ready!" : "";
+    G.toast(`🎁 Code redeemed! You got ${prizeText(c)}.${where}`, 7000);
   }
   function paintCodes() {
     const el = $("codePanel"); if (!el) return;

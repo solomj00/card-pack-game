@@ -644,8 +644,8 @@
         ${adv().sgod > 0 ? `<button type="button" class="deal god-deal sg-deal" data-deal="sgod"><b>✦ Your free Shiny God Pack!</b><span>Every card epic or better and shiny · tap, then pick a pack</span></button>` : ""}
         ${adv().god > 0 ? `<button type="button" class="deal god-deal" data-deal="god"><b>🌟 Your free God Pack!</b><span>Every card epic or better · tap, then pick a pack</span></button>` : ""}
         ${freePackReady() ? `<button type="button" class="deal free-deal" data-deal="free"><b>🎁 Daily free pack</b><span>Open any pack free, once a day</span></button>` : ""}
-        ${adv().packs > 0 ? `<button type="button" class="deal advent-deal" data-deal="free"><b>🎄 ${adv().packs} advent free pack${adv().packs === 1 ? "" : "s"}</b><span>From your advent calendar</span></button>` : ""}
-        ${adv().boxes > 0 ? `<button type="button" class="deal advent-deal" data-deal="box"><b>🎄 ${adv().boxes} free box${adv().boxes === 1 ? "" : "es"} of 10</b><span>From your advent calendar</span></button>` : ""}
+        ${adv().packs > 0 ? `<button type="button" class="deal advent-deal" data-deal="free"><b>🎁 ${adv().packs} free pack${adv().packs === 1 ? "" : "s"}</b><span>From codes and the advent calendar</span></button>` : ""}
+        ${adv().boxes > 0 ? `<button type="button" class="deal advent-deal" data-deal="box"><b>📦 ${adv().boxes} free box${adv().boxes === 1 ? "" : "es"} of 10</b><span>From codes and the advent calendar</span></button>` : ""}
         ${bundle.length >= 2 && CO ? `<button type="button" class="deal" id="bundleBtn"><b>Bundle: ${bundle.length} packs</b><span>${bundle.map((p) => esc(p.name)).join(" + ")} · ${coinTag(bundlePrice(bundle))} <s>${fmt(bundle.reduce((t, p) => t + priceOf(p), 0))}</s></span></button>` : ""}
       </div>
       <p class="hint">${allPacks().length > 1 ? "Choose a pack" : "Tap the pack to open it"}</p>
