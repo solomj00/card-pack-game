@@ -641,7 +641,8 @@
     const sp = specialPack(), bundle = bundlePacks();
     $("stage").innerHTML = `<div class="picker">
       <div class="deals">
-        ${adv().god > 0 ? `<button type="button" class="deal god-deal" data-deal="god"><b>🎄 Your Christmas God Pack!</b><span>Every card epic or better · tap, then pick a pack</span></button>` : ""}
+        ${adv().sgod > 0 ? `<button type="button" class="deal god-deal sg-deal" data-deal="sgod"><b>✦ Your free Shiny God Pack!</b><span>Every card epic or better and shiny · tap, then pick a pack</span></button>` : ""}
+        ${adv().god > 0 ? `<button type="button" class="deal god-deal" data-deal="god"><b>🌟 Your free God Pack!</b><span>Every card epic or better · tap, then pick a pack</span></button>` : ""}
         ${freePackReady() ? `<button type="button" class="deal free-deal" data-deal="free"><b>🎁 Daily free pack</b><span>Open any pack free, once a day</span></button>` : ""}
         ${adv().packs > 0 ? `<button type="button" class="deal advent-deal" data-deal="free"><b>🎄 ${adv().packs} advent free pack${adv().packs === 1 ? "" : "s"}</b><span>From your advent calendar</span></button>` : ""}
         ${adv().boxes > 0 ? `<button type="button" class="deal advent-deal" data-deal="box"><b>🎄 ${adv().boxes} free box${adv().boxes === 1 ? "" : "es"} of 10</b><span>From your advent calendar</span></button>` : ""}
@@ -656,7 +657,7 @@
     spaceAction = () => showPackPage(Math.max(0, allPacks().indexOf(lastPack)));
     document.querySelectorAll("#stage [data-deal]").forEach((b) => (b.onclick = () => {
       const i = Math.max(0, allPacks().indexOf(lastPack)), d = b.dataset.deal;
-      showPackPage(i, true, d === "god" ? "god" : d === "box" ? "box" : true);
+      showPackPage(i, true, d === "god" || d === "sgod" ? d : d === "box" ? "box" : true);
     }));
     if ($("bundleBtn")) $("bundleBtn").onclick = () => openBundle(bundle);
     if (sp) tickLimited();
@@ -719,7 +720,7 @@
           <p class="muted">${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || `${pack.slots.length} cards`)}</p>
           ${CO ? `<p class="pp-price">${price ? coinTag(price) + " a pack" : '<b class="free">Free</b>'} <span class="ev">· avg. value back ${fmt(packValue(pack))}</span></p>` : ""}
           ${pack.limited ? '<p class="lim-clock"></p>' : ""}
-          <div class="actions pp-acts"><button type="button" class="btn${fm === "god" ? " god-btn" : ""}" id="ppOpen">${fm === "god" ? "🎄 Open your God Pack!" : fm === "daily" ? "Open free 🎁" : fm === "advent" ? "Open free 🎄" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
+          <div class="actions pp-acts"><button type="button" class="btn${fm === "god" || fm === "sgod" ? " god-btn" : ""}" id="ppOpen">${fm === "sgod" ? "✦ Open your Shiny God Pack!" : fm === "god" ? "🌟 Open your God Pack!" : fm === "daily" ? "Open free 🎁" : fm === "advent" ? "Open free 🎄" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
             <button type="button" class="btn alt${adv().boxes > 0 ? " advent-box" : ""}" id="ppBox">Box of 10${adv().boxes > 0 ? " · free 🎄" : CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
           <div class="pp-odds"><b>Chance per pack</b>
             <div class="odd god-odd"><span>🌟 God pack</span><span class="bar"><i style="width:2%"></i></span><b>1 in 500</b></div>
@@ -767,7 +768,7 @@
   const freePackReady = () => CO && save.freePackDay !== dayKey();
   // Advent calendar tokens: free packs, free boxes and the Christmas God Pack
   const adv = () => { save.advent = save.advent || {}; return save.advent; };
-  const freeModeFor = (want) => want === "god" ? (adv().god > 0 ? "god" : null)
+  const freeModeFor = (want) => want === "sgod" ? (adv().sgod > 0 ? "sgod" : null) : want === "god" ? (adv().god > 0 ? "god" : null)
     : want ? (freePackReady() ? "daily" : adv().packs > 0 ? "advent" : null) : null;
   let forceGod = false;
   async function choose(el) {
@@ -775,6 +776,7 @@
     if (mode === "daily" && freePackReady()) { save.freePackDay = dayKey(); store(); emit("freePack", {}); }
     else if (mode === "advent" && adv().packs > 0) { adv().packs--; store(); }
     else if (mode === "god" && adv().god > 0) { adv().god--; forceGod = true; store(); }
+    else if (mode === "sgod" && adv().sgod > 0) { adv().sgod--; forceGod = "shiny"; store(); }
     else if (!spend(priceOf(allPacks()[+el.dataset.pack]))) {
       el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
       return;

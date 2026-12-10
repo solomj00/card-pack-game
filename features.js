@@ -408,10 +408,41 @@
     setTimeout(() => $("giftPanel").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
   }
 
+  // =================== Reward codes ===================
+  // Each code works once per player. god / sgod = free God / Shiny God Packs (used on the Open packs page).
+  const CODES = {
+    GODPACKS: { god: 1, sgod: 1, text: "a free God Pack and a free Shiny God Pack" },
+  };
+  function redeem(raw) {
+    const code = String(raw || "").trim().toUpperCase().replace(/\s+/g, ""), c = CODES[code], s = S();
+    s.codes = s.codes || {};
+    if (!code) return;
+    if (!c) { G.toast("That code doesn't work. Check the spelling!"); return; }
+    if (s.codes[code]) { G.toast("You've already used that code."); return; }
+    s.codes[code] = Date.now();
+    s.advent = s.advent || {};
+    if (c.god) s.advent.god = (s.advent.god || 0) + c.god;
+    if (c.sgod) s.advent.sgod = (s.advent.sgod || 0) + c.sgod;
+    if (c.coins) G.earn(c.coins);
+    G.store(); paintCodes();
+    G.celebrate({ hype: 4, glow: "#ff9bf0" });
+    G.toast(`🎁 Code redeemed! You got ${c.text}. Find ${c.god || c.sgod ? "them on the <b>Open packs</b> page" : "it in your wallet"}.`, 7000);
+  }
+  function paintCodes() {
+    const el = $("codePanel"); if (!el) return;
+    const s = S(), a = s.advent || {};
+    el.innerHTML = `<div class="panel-head"><div><h2>Got a code? 🎁</h2><p>Type a reward code to get a prize. Each code works once per player.</p></div></div>
+      <form class="code-form" id="rewardCodeForm"><input id="rewardCodeIn" placeholder="Enter code" aria-label="Reward code" autocomplete="off" autocapitalize="characters">
+        <button type="submit" class="btn">Redeem</button></form>
+      ${a.god > 0 || a.sgod > 0 ? `<p class="code-have">Waiting for you: ${a.sgod > 0 ? `<b>✦ ${a.sgod} Shiny God Pack${a.sgod > 1 ? "s" : ""}</b>` : ""}${a.sgod > 0 && a.god > 0 ? " and " : ""}${a.god > 0 ? `<b>🌟 ${a.god} God Pack${a.god > 1 ? "s" : ""}</b>` : ""}
+        <a class="btn small god-btn" href="#play">Go open ${a.god + (a.sgod || 0) > 1 ? "them" : "it"}!</a></p>` : ""}`;
+    $("rewardCodeForm").onsubmit = (e) => { e.preventDefault(); redeem($("rewardCodeIn").value); };
+  }
+
   // =================== Painting ===================
   function paintMe() {
     if ($("rewardsView").hidden) return;
-    paintProfile(); paintShowcase(); paintTop(); paintBank();
+    paintProfile(); paintShowcase(); paintTop(); paintBank(); paintCodes();
   }
   const watch = (id, fn) => new MutationObserver(() => { if (!$(id).hidden) fn(); }).observe($(id), { attributes: true, attributeFilter: ["hidden"] });
   watch("rewardsView", paintMe);
@@ -422,5 +453,5 @@
   applyTheme(); paintChip();
   setTimeout(() => checkSets(false), 1500);   // sets you already finished pay out once
 
-  window.CardFeatures = { sharePull, openGift, paintMe, checkSets };
+  window.CardFeatures = { sharePull, openGift, paintMe, checkSets, redeem };
 }

@@ -1727,3 +1727,8 @@ body.bx-lock { overflow: hidden; }
 .god-odd.sg span:first-child { color: #ff9bf0; }
 .god-odd.sg .bar i { background: linear-gradient(90deg, #7af6ff, #ff9bf0) !important; }
 .sg-txt { color: #ff9bf0 !important; }
+.code-form { display: flex; gap: 8px; max-width: 420px; }
+.code-form input { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: 800 16px var(--body-font); letter-spacing: .08em; text-transform: uppercase; }
+.code-have { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+.sg-deal { border-color: #ff9bf0; background: linear-gradient(90deg, rgba(122,246,255,.2), rgba(255,155,240,.25)); }
+.sg-deal b { color: #ff9bf0; }

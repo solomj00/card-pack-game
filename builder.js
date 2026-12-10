@@ -352,6 +352,14 @@
       if (window.CardMart) window.CardMart.openCode(code);
       return;
     }
+    // a reward code link: #code=WORD
+    if (location.hash.startsWith("#code=")) {
+      const code = decodeURIComponent(location.hash.slice(6));
+      history.replaceState(null, "", location.pathname + location.search + "#rewards");
+      go("rewards");
+      if (window.CardFeatures) setTimeout(() => window.CardFeatures.redeem(code), 300);
+      return;
+    }
     // a gift link: open the Trading mart with that gift
     if (location.hash.startsWith("#gift=")) {
       const code = decodeURIComponent(location.hash.slice(6));

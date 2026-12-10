@@ -189,6 +189,10 @@ Several people can play on the same computer. Tap your name at the bottom of the
 - **Separate for each player:** coins, collection, rewards, quests, advent doors, bank, showcase and everything else.
 - When there's more than one player, **Who's playing?** pops up each time the game is opened. **Delete a player** removes another player's save. You can't delete the player who's currently playing.
 
+
+## Reward codes
+**Rewards → Got a code? 🎁** lets you type a reward code. Each code works once per player. A link ending in `#code=CODE` redeems it straight away. To add codes, edit `CODES` in `features.js`. `god` and `sgod` give free God Packs and Shiny God Packs, which appear as buttons on the Open packs page.
+
 ## Move to another device
 Your game is saved in the browser on each device. To move it, for example from your PC to your phone:
 1. On the PC, go to **Rewards → Move to another device** and press **Save backup file** (or **Send backup…** on phones). This makes one file with your cards, their pictures and your packs. Coins and rewards stay on each device.
