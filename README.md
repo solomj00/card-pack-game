@@ -155,6 +155,13 @@ The **Mini games** tab has five games:
 
 
 
+
+## Packs built into products
+- **Choose the pack inside a product:** every product with packs has a **Packs inside** menu in the Card shop. In the product maker, the same choice is called **Which pack is inside?**
+- **When you pick a pack:** the packs are built in. After the box opens, tap **Rip open all N packs!** and every pack opens at once, with a results screen showing all the hits.
+- **Free packs (open later):** keeps the old way. The packs go to the top of the Open packs page.
+- **Lots of free packs saved up?** On any pack's page, tap **Open all N free packs at once** (up to 70 at a time).
+
 ## Promo cards ★
 - In **Make cards**, set **Promo → ★ Promo card**. Promo cards wear a gold ★ PROMO stamp and **never come out of packs**. They're also left out of the card shop, prize wheels, the advent calendar and the card show.
 - **Getting promos:** the Collector Tin includes a random promo, your own products can include a random promo or a specific one (**★ Promo card** in the product maker), and the codes **PROMOCARD**, **PROMOPACK** and **PROMOPARTY** give promos.

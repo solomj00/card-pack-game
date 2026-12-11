@@ -1872,3 +1872,9 @@ body.bx-lock { overflow: hidden; }
 .set-pack.promo-pack b { font-size: 22px; color: #fff; text-shadow: 0 0 8px rgba(0,0,0,.4); }
 .promo-tile[aria-pressed="true"] { border-color: #ffcf33; box-shadow: 0 0 0 1px #ffcf33, 0 0 18px rgba(255,207,51,.35); }
 .promo-setbar { background: rgba(255,207,51,.08); border-color: rgba(255,207,51,.45); }
+
+/* =====================  Packs built into products  ===================== */
+.prod .pack-in { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted, #9aa3b8); margin: 2px 0 6px; text-align: left; }
+.prod .pack-in select { font: inherit; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,.06); color: inherit; border: 1px solid rgba(255,255,255,.15); }
+.prod small.pack-in { color: #ffd76a; font-weight: 700; }
+.btn.open-all { background: linear-gradient(90deg, #22b07d, #1ec8ff); color: #fff; border: 0; }

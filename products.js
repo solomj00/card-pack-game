@@ -54,7 +54,8 @@
   try { const l = JSON.parse(localStorage.getItem(MY_KEY)); if (Array.isArray(l)) myProducts = l; } catch (e) {}
   const saveMine = () => { try { localStorage.setItem(MY_KEY, JSON.stringify(myProducts)); } catch (e) { G.toast("Couldn't save: storage is full."); } };
   const allSealed = () => SEALED.concat(myProducts);
-  const textOf = (gv) => [gv.packs && `${gv.packs} pack${gv.packs > 1 ? "s" : ""}`, gv.boxes && `${gv.boxes} box${gv.boxes > 1 ? "es" : ""} of 10`,
+  const textOf = (gv) => [gv.packOf && (gv.packs || gv.boxes) ? `${(gv.packs || 0) + (gv.boxes || 0) * 10} ${gv.packOf} packs (built in)` : "",
+    !gv.packOf && gv.packs && `${gv.packs} pack${gv.packs > 1 ? "s" : ""}`, !gv.packOf && gv.boxes && `${gv.boxes} box${gv.boxes > 1 ? "es" : ""} of 10`,
     gv.card && `a guaranteed ${gv.shiny ? "shiny " : ""}${G.RARITIES[gv.card] ? G.RARITIES[gv.card].label : gv.card} or better card`,
     gv.promo && (gv.promo === "any" ? "a promo card" : `the promo ${(G.byId(gv.promo) || { name: "card" }).name}`), gv.coins && `${fmt(gv.coins)} coins`, gv.godChance >= 1 ? "a God Pack" : gv.godChance ? `a ${Math.round(gv.godChance * 100)}% chance at a God Pack` : "",
     gv.sgodChance >= 1 ? "a Shiny God Pack" : gv.sgodChance ? `a ${Math.round(gv.sgodChance * 100)}% chance at a Shiny God Pack` : ""]
@@ -83,12 +84,17 @@
     const pool = cards.filter((c) => G.rank(c.rarity) === r);
     return pool[Math.floor(Math.random() * pool.length)] || null;
   }
+  // Which pack is built into a product: set in the product maker, or picked in the shop. None = free packs you open later.
+  const packIn = (p) => { const s = S(), name = p.mine ? p.gives.packOf : (s.productPack || {})[p.id]; return name ? G.allPacks.find((x) => x.name === name) || null : null; };
   function buySealed(p) {
     if (!G.spend(p.price)) { G.toast("Not enough coins."); return; }
     const s = S(), gv = p.gives; s.advent = s.advent || {};
-    const got = [];
-    if (gv.packs) { s.advent.packs = (s.advent.packs || 0) + gv.packs; got.push(`${gv.packs} free pack${gv.packs > 1 ? "s" : ""}`); }
-    if (gv.boxes) { s.advent.boxes = (s.advent.boxes || 0) + gv.boxes; got.push(`${gv.boxes} free box${gv.boxes > 1 ? "es" : ""} of 10`); }
+    const got = [], inside = packIn(p), built = inside ? (gv.packs || 0) + (gv.boxes || 0) * 10 : 0;
+    if (built) got.push(`${built} ${inside.name} pack${built > 1 ? "s" : ""}`);
+    else {
+      if (gv.packs) { s.advent.packs = (s.advent.packs || 0) + gv.packs; got.push(`${gv.packs} free pack${gv.packs > 1 ? "s" : ""}`); }
+      if (gv.boxes) { s.advent.boxes = (s.advent.boxes || 0) + gv.boxes; got.push(`${gv.boxes} free box${gv.boxes > 1 ? "es" : ""} of 10`); }
+    }
     if (gv.godChance && Math.random() < gv.godChance) { s.advent.god = (s.advent.god || 0) + 1; got.push("🌟 a GOD PACK!"); }
     if (gv.sgodChance && Math.random() < gv.sgodChance) { s.advent.sgod = (s.advent.sgod || 0) + 1; got.push("✦ a SHINY GOD PACK!"); }
     if (gv.coins) { G.earn(gv.coins); got.push(`${fmt(gv.coins)} coins`); }
@@ -112,12 +118,20 @@
     if (!card && promo) card = promo;
     s.products = s.products || {}; s.products[p.id] = (s.products[p.id] || 0) + 1;
     G.store(); G.renderBinder(); G.emit("buy", { product: p.id });
-    unbox(p, got, card);
+    unbox(p, got, card, built ? { pack: inside, n: built } : null);
     paint();
+  }
+  // "Packs inside" picker on each product that has packs
+  function packPick(p) {
+    const gv = p.gives, n = (gv.packs || 0) + (gv.boxes || 0) * 10;
+    if (!n) return "";
+    if (p.mine) { const pk = packIn(p); return pk ? `<small class="pack-in">🎴 ${n} ${esc(pk.name)} packs built in</small>` : ""; }
+    const cur = (S().productPack || {})[p.id] || "";
+    return `<label class="pack-in">Packs inside <select data-ppack="${p.id}"><option value="">Free packs (open later)</option>${G.allPacks.map((x) => `<option value="${esc(x.name)}"${x.name === cur ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>`;
   }
   // ---------- The unboxing show ----------
   const iconFor = (x) => /promo/.test(x) ? "🏅" : /SHINY GOD/.test(x) ? "✦" : /GOD/.test(x) ? "🌟" : /box/.test(x) ? "📦" : /pack/.test(x) ? "🎴" : /coin/.test(x) ? "🪙" : /sleeve/i.test(x) ? "🃏" : "⭐";
-  function unbox(p, got, card) {
+  function unbox(p, got, card, rip) {
     const calm = G.calm, wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
     const el = document.createElement("div");
     el.className = "ubx"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Opening " + p.name);
@@ -127,12 +141,15 @@
       <div class="ubx-items">${got.map((x, i) => `<div class="ubx-item" style="--i:${i};--x:${(i - (got.length - 1) / 2) * 110}px"><span>${iconFor(x)}</span><small>${esc(x)}</small></div>`).join("")}</div>
       ${card ? `<div class="ubx-card"><div class="mini${card.shiny || G.rarityOf(card).shine ? " shine" : ""}">${G.cardHTML(card)}</div></div>` : ""}
       <div class="ubx-foot"><b>${esc(p.name)}</b>
-        <div class="actions">${got.some((x) => /pack|box|GOD/.test(x)) ? '<a class="btn" href="#play" data-x>Open my packs</a>' : ""}<button type="button" class="btn alt" data-x>Nice!</button></div>
+        <div class="actions">${rip ? `<button type="button" class="btn" data-x data-rip>🎴 Rip open all ${rip.n} packs!</button>`
+          : got.some((x) => /pack|box|GOD/.test(x)) ? '<a class="btn" href="#play" data-x>Open my packs</a>' : `<button type="button" class="btn alt" data-x>Nice!</button>`}</div>
         <p class="bx-skip">Tap to skip</p></div>`;
     document.body.appendChild(el); document.body.classList.add("bx-lock");
     let skip = false;
     const close = () => { el.classList.add("bye"); document.body.classList.remove("bx-lock"); setTimeout(() => el.remove(), 250); };
-    el.onclick = (e) => { if (e.target.closest("[data-x]")) { close(); return; } if (!el.classList.contains("done")) { skip = true; finish(); } };
+    el.onclick = (e) => {
+      if (e.target.closest("[data-rip]")) { close(); setTimeout(() => G.openBox(rip.pack, rip.n, { free: true, label: p.name }), 260); return; }
+      if (e.target.closest("[data-x]")) { close(); return; } if (!el.classList.contains("done")) { skip = true; finish(); } };
     const finish = () => { el.classList.add("in", "shake3", "burst", "out", "done"); el.querySelector(".bx-skip").textContent = ""; };
     (async () => {
       requestAnimationFrame(() => el.classList.add("in"));
@@ -180,7 +197,7 @@
       <h3>Sealed products</h3>
       <div class="prod-row">${allSealed().map((p) => `<div class="prod${p.mine ? " mine" : ""}" style="--pc:${p.color}">${p.mine ? '<span class="yours">Yours</span>' : ""}
         <div class="prod-box"><span>${p.icon}</span><b>${esc(p.name)}</b></div>
-        <p>${esc(p.text)}</p>${s.products && s.products[p.id] ? `<small class="muted">Bought ${s.products[p.id]}×</small>` : ""}
+        <p>${esc(p.text)}</p>${packPick(p)}${s.products && s.products[p.id] ? `<small class="muted">Bought ${s.products[p.id]}×</small>` : ""}
         <button type="button" class="btn small" data-sealed="${p.id}" ${coins < p.price ? "disabled" : ""}>${p.price ? "Buy · " + G.coinTag(p.price) : "Open · Free"}</button>
         ${p.mine && !G.playerMode ? `<div class="prod-own"><button type="button" class="linkish" data-editp="${p.id}">Edit</button><button type="button" class="linkish" data-delp="${p.id}">Delete</button></div>` : ""}</div>`).join("")}</div>
       <h3>Charms</h3>
@@ -191,6 +208,10 @@
       ${gearRow("sleeve", "Card sleeves <span class='muted'>(the back of your cards when you open packs)</span>")}
       ${gearRow("mat", "Playmats <span class='muted'>(behind your packs when you open them)</span>")}
       ${gearRow("binder", "Binders <span class='muted'>(Collection → Binder view)</span>")}`;
+    el.querySelectorAll("[data-ppack]").forEach((sel) => (sel.onchange = () => {
+      const s = S(); s.productPack = s.productPack || {};
+      if (sel.value) s.productPack[sel.dataset.ppack] = sel.value; else delete s.productPack[sel.dataset.ppack];
+      G.store(); }));
     el.querySelectorAll("[data-sealed]").forEach((b) => (b.onclick = () => buySealed(allSealed().find((p) => p.id === b.dataset.sealed))));
     el.querySelectorAll("[data-editp]").forEach((b) => (b.onclick = () => { draft = { ...myProducts.find((p) => p.id === b.dataset.editp) }; draft.gives = { ...draft.gives }; paint(); $("pmName").focus(); }));
     el.querySelectorAll("[data-delp]").forEach((b) => (b.onclick = () => {
@@ -209,7 +230,7 @@
     if (G.playerMode) return "";
     if (!makerOpen && !draft) return `<div class="pm-open"><button type="button" class="btn" id="pmStart">🛠️ Make your own product</button><span class="muted small">Design a box, tin or bundle and choose what's inside.</span></div>`;
     const d = draft || (draft = blank()), gv = d.gives, R = Object.keys(G.RARITIES);
-    const pick = (key, list, cur, fmtL) => list.map((v) => `<button type="button" class="chip" data-pm="${key}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${fmtL(v)}</button>`).join("");
+    const pick = (key, list, cur, fmtL) => list.map((v) => `<button type="button" class="chip" data-pm="${key}" data-v="${esc(String(v))}" aria-pressed="${String(cur) === String(v)}">${fmtL(v)}</button>`).join("");
     return `<div class="pm">
       <div class="pm-preview"><div class="prod" style="--pc:${d.color}"><div class="prod-box"><span>${d.icon}</span><b>${esc(d.name || "Your product")}</b></div>
         <p>${esc(textOf(gv))}</p><span class="btn small" aria-hidden="true">${d.price ? "Buy · " + G.coinTag(d.price) : "Open · Free"}</span></div></div>
@@ -222,6 +243,8 @@
         <h4>What's inside</h4>
         <div class="pm-field">Packs<div class="chips">${pick("packs", [0, 1, 3, 5, 8, 10, 15, 20], gv.packs || 0, (v) => v)}</div></div>
         <div class="pm-field">Boxes of 10<div class="chips">${pick("boxes", [0, 1, 2, 3, 5], gv.boxes || 0, (v) => v)}</div></div>
+        ${gv.packs || gv.boxes ? `<div class="pm-field">Which pack is inside?<div class="chips">${pick("packOf", ["", ...G.allPacks.map((x) => x.name)], gv.packOf || "", (v) => (v ? "🎴 " + esc(v) : "Free packs (open later)"))}</div>
+          <small class="hint">Pick a pack and they're built in: all ${(gv.packs || 0) + (gv.boxes || 0) * 10} rip open right after the box.</small></div>` : ""}
         <div class="pm-field">Guaranteed card<div class="chips">${pick("card", ["", ...R.slice(1)], gv.card || "", (v) => (v ? G.RARITIES[v].label + "+" : "None"))}</div></div>
         ${gv.card ? `<div class="pm-field">Make it shiny?<div class="chips">${pick("shiny", ["false", "true"], String(!!gv.shiny), (v) => (v === "true" ? "✦ Shiny" : "Normal"))}</div></div>` : ""}
         ${G.promos.length ? `<div class="pm-field">★ Promo card<div class="chips">${pick("promo", ["", "any", ...G.promos.map((c) => String(c.id))], gv.promo || "", (v) => (!v ? "None" : v === "any" ? "Random promo" : esc((G.byId(v) || {}).name || v)))}</div></div>`
@@ -244,7 +267,7 @@
       if (k === "icon" || k === "color") draft[k] = v;
       else if (k === "card") { draft.gives.card = v; if (!v) draft.gives.shiny = false; }
       else if (k === "shiny") draft.gives.shiny = v === "true";
-      else if (k === "promo") draft.gives.promo = v;
+      else if (k === "promo" || k === "packOf") draft.gives[k] = v;
       else draft.gives[k] = +v;
       paint();
     }));

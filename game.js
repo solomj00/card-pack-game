@@ -726,7 +726,8 @@
           ${CO ? `<p class="pp-price">${price ? coinTag(price) + " a pack" : '<b class="free">Free</b>'} <span class="ev">· avg. value back ${fmt(packValue(pack))}</span></p>` : ""}
           ${pack.limited ? '<p class="lim-clock"></p>' : ""}
           <div class="actions pp-acts"><button type="button" class="btn${fm === "god" || fm === "sgod" ? " god-btn" : ""}" id="ppOpen">${fm === "sgod" ? "✦ Open your Shiny God Pack!" : fm === "god" ? "🌟 Open your God Pack!" : fm === "daily" ? "Open free 🎁" : fm === "advent" ? "Open free 🎄" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
-            <button type="button" class="btn alt${adv().boxes > 0 ? " advent-box" : ""}" id="ppBox">Box of 10${adv().boxes > 0 ? " · free 🎄" : CO ? " · " + coinTag(boxPrice(pack)) : ""}</button></div>
+            <button type="button" class="btn alt${adv().boxes > 0 ? " advent-box" : ""}" id="ppBox">Box of 10${adv().boxes > 0 ? " · free 🎄" : CO ? " · " + coinTag(boxPrice(pack)) : ""}</button>
+            ${adv().packs >= 2 ? `<button type="button" class="btn alt open-all" id="ppAll">🎁 Open all ${Math.min(adv().packs, MAX_ALL)} free packs at once</button>` : ""}</div>
           <div class="pp-odds"><b>Chance per pack</b>
             ${pack.graded ? `<div class="odd graded-odd"><span>🏅 Graded 9 or 10</span><span class="bar"><i style="width:30%"></i></span><b>30% a card</b></div>` : ""}
             <div class="odd god-odd"><span>🌟 God pack</span><span class="bar"><i style="width:2%"></i></span><b>1 in 500</b></div>
@@ -752,6 +753,11 @@
     const open = () => choose(packBtn);
     packBtn.onclick = open; $("ppOpen").onclick = open;
     $("ppBox").onclick = () => openBox(pack);
+    if ($("ppAll")) $("ppAll").onclick = () => {
+      const k = Math.min(adv().packs, MAX_ALL); if (k < 1) return;
+      adv().packs -= k; store();
+      openBox(pack, k, { free: true, label: "Your free packs" });
+    };
     $("ppBack").onclick = () => { history.pushState(null, "", location.pathname + location.search); showPack(); scrollTo({ top: 0, behavior: "smooth" }); };
     spaceAction = open;
     if (pack.limited) tickLimited();
@@ -771,6 +777,7 @@
   ].map(([t, d, href], i) => `<li class="${i + 1 === now ? "now" : i + 1 < now ? "done" : ""}"><span class="num">${i + 1 < now ? "✓" : i + 1}</span>
       <div><b>${t}</b><p>${d}</p></div></li>`).join("")}</ol>`;
 
+  const MAX_ALL = 70;
   const freePackReady = () => CO && save.freePackDay !== dayKey();
   // Advent calendar tokens: free packs, free boxes and the Christmas God Pack
   const adv = () => { save.advent = save.advent || {}; return save.advent; };
@@ -1133,9 +1140,11 @@
   }
 
   // =================== Booster box: open 10 packs at once ===================
-  function openBox(packDef, n = 10) {
-    if (!packDef) return;
-    if (n === 10 && adv().boxes > 0) { adv().boxes--; store(); }
+  // opt.free = the packs are already paid for (built into a product, or your free packs); opt.label names them
+  function openBox(packDef, n = 10, opt = {}) {
+    if (!packDef || n < 1) return;
+    if (opt.free) {}
+    else if (n === 10 && adv().boxes > 0) { adv().boxes--; store(); }
     else if (!spend(boxPrice(packDef, n))) return;
     lastPack = packDef;
     const all = [], fresh = new Set(), byPack = [];
@@ -1149,11 +1158,17 @@
     store(); renderBinder();
     emit("box", { n, cards: all });
     if ($("boxDlg").open) $("boxDlg").close();
-    boxFx(packDef, byPack, fresh).then(() => (sg ? godBanner(true) : shinyFx(all.filter((c) => c.shiny)))).then(() => boxResults(packDef, n, all, fresh));
+    boxFx(packDef, byPack, fresh, opt).then(() => (sg ? godBanner(true) : shinyFx(all.filter((c) => c.shiny)))).then(() => boxResults(packDef, n, all, fresh, opt));
   }
 
+  // Fit any number of packs on screen: 5 across for a normal box, more for big ones
+  function packGrid(n) {
+    if (n <= 10) return "";
+    const cols = Math.min(10, Math.ceil(Math.sqrt(n * 1.8))), rows = Math.ceil(n / cols);
+    return `grid-template-columns:repeat(${cols}, min(150px, ${(86 / cols).toFixed(2)}vw, ${(62 / rows * 5 / 7).toFixed(2)}vh));gap:min(10px, 1.2vw)`;
+  }
   // =================== The box-opening show ===================
-  async function boxFx(packDef, byPack, fresh) {
+  async function boxFx(packDef, byPack, fresh, opt = {}) {
     if (speed === "instant" || calm) return;
     const bestOf = (p) => p.slice().sort((a, b) => rank(b.rarity) - rank(a.rarity))[0];
     const bests = byPack.map(bestOf);
@@ -1164,8 +1179,8 @@
     fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", "Opening a booster box");
     fx.style.cssText = `--pack:${packDef.color || "#ffc929"};--pack2:${packDef.color2 || packDef.color || "#ffc929"};--hit:${tr.glow || "#ffffff"};--heat:${heat}`;
     fx.innerHTML = `<div class="bx-rays" aria-hidden="true"></div>
-      <div class="bx-box"><div class="bx-lid"><span></span></div><div class="bx-front"><b>${esc(packDef.name)}</b><small>Booster box · ${byPack.length} packs</small></div><div class="bx-seam"></div></div>
-      <div class="bx-packs">${bests.map((c, k) => `<div class="bx-pack" style="--k:${k}"><div class="bx-flip">
+      <div class="bx-box"><div class="bx-lid"><span></span></div><div class="bx-front"><b>${esc(packDef.name)}</b><small>${esc(opt.label || "Booster box")} · ${byPack.length} packs</small></div><div class="bx-seam"></div></div>
+      <div class="bx-packs" style="${packGrid(byPack.length)}">${bests.map((c, k) => `<div class="bx-pack" style="--k:${k}"><div class="bx-flip">
         <div class="bx-pf"><i class="bx-crimp"></i><b>${esc(packDef.name)}</b><i class="bx-crimp b"></i></div>
         <div class="bx-pb${rank(c.rarity) >= HIT_RANK ? " hit" : ""}" style="--glow:${esc(rarityOf(c).glow || "#8e9ab0")}"><div class="mini">${cardHTML(c)}</div>${badge(rarityOf(c))}${fresh.has(c.id) ? '<em class="bx-new">New!</em>' : ""}</div>
       </div></div>`).join("")}</div>
@@ -1219,22 +1234,22 @@
     return left;
   }
 
-  function boxResults(packDef, n, all, fresh) {
+  function boxResults(packDef, n, all, fresh, opt = {}) {
     const counts = RARITY_KEYS.map((k) => [RARITIES[k], all.filter((c) => c.rarity === k).length]);
     const hits = all.filter((c) => rank(c.rarity) >= HIT_RANK).sort((a, b) => rank(b.rarity) - rank(a.rarity));
     const top = hits[0] ? rarityOf(hits[0]) : null;
     $("boxBody").innerHTML = `
-      <p class="box-sum"><b>${n} ${esc(packDef.name)} packs</b> · ${all.length} cards · ${fresh.size} new to your collection</p>
+      <p class="box-sum">${opt.label ? `<b>${esc(opt.label)}</b> · ` : ""}<b>${n} ${esc(packDef.name)} pack${n === 1 ? "" : "s"}</b> · ${all.length} cards · ${fresh.size} new to your collection</p>
       <div class="rar-row">${counts.map(([r, k]) => `<span class="rar-chip" style="--glow:${esc(r.glow || "#8e9ab0")}"><i></i>${esc(r.label)} <b>${k}</b></span>`).join("")}</div>
       <h3>Hits <span class="muted">(${hits.length})</span></h3>
       ${hits.length ? `<div class="hit-grid in-dlg">${hits.map((c) => hitHTML(c, fresh.has(c.id) ? "New!" : "")).join("")}</div>`
         : `<p class="muted">No rare cards in this box. Unlucky!</p>`}
-      <div class="actions"><button class="btn" id="boxAgain">Open another box${CO ? " · " + coinTag(boxPrice(packDef, n)) : ""}</button>
+      <div class="actions">${opt.free ? "" : `<button class="btn" id="boxAgain">Open another box${CO ? " · " + coinTag(boxPrice(packDef, n)) : ""}</button>`}
         ${CO ? `<button class="btn alt" id="boxSell">Sell everything ${coinTag(all.reduce((t, c) => t + sellValue(c), 0))}</button>` : ""}<button class="btn alt" data-close>Done</button></div>`;
     const d = $("boxDlg");
     if (!d.open) d.showModal();
     d.querySelector(".dlg-body, #boxBody").scrollTop = 0;
-    $("boxAgain").onclick = () => openBox(packDef, n);
+    if ($("boxAgain")) $("boxAgain").onclick = () => openBox(packDef, n);
     if (CO) $("boxSell").onclick = () => {
       let total = 0; all.forEach((c) => { total += sellOne(c); });
       const b = $("boxSell"); b.disabled = true; b.textContent = `Sold for ${fmt(total)} coins`;
@@ -1598,7 +1613,7 @@
     priceOf, boxPrice, get coinsOn() { return !!CO; },
     packValue,
     showPackByKey, on, emit, rollPack, spend, earn, store, toast, fmt, coinTag, sellValue, buyPrice, buyCard, inspect, packValue, celebrate, renderBinder,
-    rarityOf, tone, sfx, calm, shinyFx, get save() { return save; }, dayKey, seeded, shinyOf, spareNormal, marketMult, marketTrend, baseSell, specialPack, flash, confetti, showPackPage, SHINY_MULT, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
+    rarityOf, tone, sfx, calm, shinyFx, get save() { return save; }, dayKey, seeded, shinyOf, spareNormal, marketMult, marketTrend, baseSell, specialPack, flash, confetti, showPackPage, openBox, SHINY_MULT, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
   };
 
   renderBinder();
