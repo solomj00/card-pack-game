@@ -752,11 +752,12 @@
     const packBtn = $("stage").querySelector(".pp .pack");
     const open = () => choose(packBtn);
     packBtn.onclick = open; $("ppOpen").onclick = open;
-    $("ppBox").onclick = () => openBox(pack);
+    $("ppBox").onclick = () => { const usedFree = adv().boxes > 0; openBox(pack); if (usedFree) showPackPage(i, false); };
     if ($("ppAll")) $("ppAll").onclick = () => {
       const k = Math.min(adv().packs, MAX_ALL); if (k < 1) return;
       adv().packs -= k; store();
       openBox(pack, k, { free: true, label: "Your free packs" });
+      showPackPage(i, false);   // the free-pack buttons are used up, so draw the page again without them
     };
     $("ppBack").onclick = () => { history.pushState(null, "", location.pathname + location.search); showPack(); scrollTo({ top: 0, behavior: "smooth" }); };
     spaceAction = open;
@@ -880,12 +881,74 @@
       if (pulls.some((c) => c.shiny) && !shinyGod) setTimeout(() => shinyFx(pulls.filter((c) => c.shiny)), 500);
       return;
     }
-    await wait(calm ? 0 : 150);
-    sfx.shake(); pack.classList.add("shake"); await wait(calm ? 0 : 450);
-    pack.classList.remove("shake"); sfx.tear(); pack.classList.add("torn"); await wait(calm ? 0 : 550);
-    pack.classList.add("gone"); await wait(calm ? 0 : 400);
+    if (calm) { sfx.tear(); pack.classList.add("torn", "gone"); }
+    else { pack.style.visibility = "hidden"; await ripFx(packDef, pack, pulls); }
     if (revealMode === "grid") { showSummary(pulls, isNew, true); if (pulls.some((c) => c.shiny) && !shinyGod) setTimeout(() => shinyFx(pulls.filter((c) => c.shiny)), calm ? 300 : 1600); }
     else showStack(pulls, isNew);
+  }
+
+  // =================== The pack rip ===================
+  // The pack flies to the middle, shakes harder and harder (sparks leak out when there's a good card inside),
+  // a glowing line tears across the top, the strip flies off and the cards rise out.
+  function ripFx(packDef, fromEl, pulls) {
+    const best = pulls.reduce((b, c) => (rank(c.rarity) > rank(b.rarity) ? c : b), pulls[0]);
+    const r = rarityOf(best), heat = Math.min(4, r.hype || 0), shiny = pulls.some((c) => c.shiny);
+    const glow = shiny ? "#7af6ff" : heat >= 1 ? (r.glow || "#ffffff") : "#ffffff";
+    const fast = speed === "fast", T = (ms) => (fast ? ms * .45 : ms);
+    const from = fromEl.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "rip"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Opening " + packDef.name);
+    el.style.cssText = `--hit:${esc(glow)};--heat:${heat}`;
+    const half = (cls) => `<div class="pack rip-half ${cls}" ${packAttrs(packDef)}>${packFace(packDef)}</div>`;
+    el.innerHTML = `<div class="rip-dim"></div><div class="rip-rays" aria-hidden="true"></div>
+      <div class="rip-stage">
+        <div class="rip-cards" aria-hidden="true">${pulls.map((c, i) => `<i style="--i:${i};--n:${pulls.length}"></i>`).join("")}</div>
+        <div class="rip-pack">${half("rip-body")}${half("rip-top")}<div class="rip-line" aria-hidden="true"></div>
+          <div class="rip-leak" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<b style="--a:${i * 25.7}deg;--d:${(i % 5) * 110}ms"></b>`).join("")}</div></div>
+      </div><p class="rip-skip">Tap to skip</p>`;
+    document.body.appendChild(el);
+    const pk = el.querySelector(".rip-pack"), to = pk.getBoundingClientRect();
+    pk.style.setProperty("--fx", `${from.left + from.width / 2 - (to.left + to.width / 2)}px`);
+    pk.style.setProperty("--fy", `${from.top + from.height / 2 - (to.top + to.height / 2)}px`);
+    pk.style.setProperty("--fs", (from.width / to.width).toFixed(3));
+    let skip = false, wake = null;
+    const nap = (ms) => (skip ? Promise.resolve() : new Promise((res) => { wake = res; setTimeout(res, T(ms)); }));
+    const stop = () => { skip = true; wake && wake(); };
+    el.onclick = stop;
+    const key = (e) => { if ([" ", "Enter", "Escape"].includes(e.key)) { e.preventDefault(); e.stopPropagation(); stop(); } };
+    addEventListener("keydown", key, true);
+    return (async () => {
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("in")));
+      tone(140, 0, .3, "sine", .12);
+      await nap(520);
+      // build-up: three shakes, harder each time; a good pack leaks light
+      for (let k = 1; k <= 3 && !skip; k++) {
+        el.dataset.lvl = k; sfx.shake();
+        if (heat >= 1 || shiny) { el.classList.add("leaking"); tone(300 + k * 120 + heat * 60, 0, .18, "triangle", .04); }
+        await nap(k === 3 && heat >= 3 ? 700 : 430);
+      }
+      // the tear
+      el.classList.add("tearing"); sfx.tear(); tone(900, 0, .25, "sawtooth", .025);
+      await nap(380);
+      el.classList.add("torn"); flash && heat >= 3 && !skip && flash();
+      await nap(420);
+      el.classList.add("rise"); sfx.flip();
+      await nap(650);
+    })().then(() => new Promise((res) => {
+      removeEventListener("keydown", key, true);
+      el.classList.add("bye"); setTimeout(() => { el.remove(); res(); }, skip ? 120 : 260);
+    }));
+  }
+  // A ring and sparks bursting out of a card as it flips
+  function burstAt(host, r, shiny) {
+    const h = r.hype || 0; if (!h && !shiny) return;
+    const b = document.createElement("div");
+    b.className = "burst" + (shiny ? " shiny" : "") + " h" + Math.min(4, h);
+    b.style.setProperty("--glow", shiny ? "#7af6ff" : r.glow || "#fff");
+    const n = 10 + Math.min(4, h) * 5;
+    b.innerHTML = `<span class="ring"></span><span class="ring two"></span>${Array.from({ length: n }, (_, i) => `<i style="--a:${(i * 360) / n + Math.random() * 12}deg;--r:${90 + Math.random() * 90 + h * 25}px;--d:${Math.round(Math.random() * 120)}ms"></i>`).join("")}`;
+    host.appendChild(b);
+    setTimeout(() => b.remove(), 1300);
   }
 
   // Celebrate a card as it flips (shared by both reveal styles)
@@ -994,6 +1057,7 @@
 
       sfx.flip();
       big.classList.add("open");
+      if (!skipping) setTimeout(() => burstAt(big, r, card.shiny), calm ? 0 : 220);
       await wait(skipping ? 120 : 350);
 
       // celebrate
@@ -1093,6 +1157,7 @@
         const r = rarityOf(pulls[i]), h = r.hype || 0;
         if (!skip && h > 0 && r.glow) { slots[i].classList.add("charge"); sfx.charge(); await wait(calm ? 0 : 350 + h * 250); slots[i].classList.remove("charge"); }
         slots[i].classList.add("open");
+        if (!skip) setTimeout(() => burstAt(slots[i], r, pulls[i].shiny), calm ? 0 : 200);
         slots[i].nextElementSibling.style.opacity = 1;
         if (!skip) { sfx.flip(); celebrate(r); await wait(calm ? 0 : 260); }
       }

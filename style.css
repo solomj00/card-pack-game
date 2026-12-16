@@ -1878,3 +1878,71 @@ body.bx-lock { overflow: hidden; }
 .prod .pack-in select { font: inherit; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,.06); color: inherit; border: 1px solid rgba(255,255,255,.15); }
 .prod small.pack-in { color: #ffd76a; font-weight: 700; }
 .btn.open-all { background: linear-gradient(90deg, #22b07d, #1ec8ff); color: #fff; border: 0; }
+
+/* =====================  The pack rip  ===================== */
+.rip { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; cursor: pointer; overflow: hidden; }
+.rip-dim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(20,16,30,.82), rgba(5,5,10,.97)); opacity: 0; transition: opacity .35s; }
+.rip.in .rip-dim { opacity: 1; }
+.rip-rays { position: absolute; left: 50%; top: 45%; width: 160vmax; height: 160vmax; translate: -50% -50%; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--hit) 22%, transparent) 0 6deg, transparent 6deg 18deg);
+  mask: radial-gradient(circle, #000 0, transparent 55%); -webkit-mask: radial-gradient(circle, #000 0, transparent 55%); transition: opacity .5s; animation: rip-spin 14s linear infinite; }
+.rip.leaking .rip-rays { opacity: calc(.25 + var(--heat) * .15); }
+.rip.torn .rip-rays { opacity: calc(.45 + var(--heat) * .14); }
+@keyframes rip-spin { to { rotate: 360deg; } }
+.rip-stage { position: relative; width: 230px; height: 330px; translate: 0 -2vh; }
+.rip-pack { position: absolute; inset: 0; z-index: 2; transform: translate(var(--fx), var(--fy)) scale(var(--fs)); }
+.rip.in .rip-pack { transform: scale(1.18); transition: transform .5s cubic-bezier(.2, 1.3, .4, 1); }
+.rip-half { position: absolute; inset: 0; width: 230px; height: 330px; cursor: inherit; }
+.rip-half:hover { transform: none; }
+.rip-body { clip-path: inset(60px 0 0 0); }
+.rip-top { clip-path: inset(0 0 270px 0); transform-origin: 100% 60px; }
+.rip-top .tear { border: 0; }
+.rip[data-lvl="1"] .rip-pack { animation: rip-shake .22s ease-in-out 2; --amp: 3deg; }
+.rip[data-lvl="2"] .rip-pack { animation: rip-shake .16s ease-in-out 3; --amp: 5deg; }
+.rip[data-lvl="3"] .rip-pack { animation: rip-shake .1s linear infinite; --amp: 7deg; }
+@keyframes rip-shake { 0%,100% { transform: scale(1.18) rotate(0); } 25% { transform: scale(1.22) rotate(calc(var(--amp) * -1)); } 75% { transform: scale(1.22) rotate(var(--amp)); } }
+.rip.tearing .rip-pack, .rip.torn .rip-pack { animation: none; transform: scale(1.18); }
+/* the glowing tear line */
+.rip-line { position: absolute; left: 0; top: 58px; height: 4px; width: 0; z-index: 3; border-radius: 4px;
+  background: linear-gradient(90deg, transparent, #fff 30%, var(--hit)); box-shadow: 0 0 12px 3px var(--hit), 0 0 30px 6px color-mix(in srgb, var(--hit) 60%, transparent); }
+.rip.tearing .rip-line { width: 100%; transition: width .34s cubic-bezier(.5, 0, .7, 1); }
+.rip.torn .rip-line { opacity: 0; transition: opacity .3s; }
+.rip.torn .rip-top { transform: translate(140px, -170px) rotate(48deg); opacity: 0; transition: transform .6s cubic-bezier(.2, .8, .3, 1), opacity .6s .1s; }
+/* light leaking from the seam */
+.rip-leak { position: absolute; left: 50%; top: 60px; z-index: 1; pointer-events: none; }
+.rip-leak b { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px var(--hit); opacity: 0; }
+.rip.leaking .rip-leak b { animation: rip-leak 1s var(--d) ease-out infinite; }
+@keyframes rip-leak { 0% { opacity: 0; transform: rotate(var(--a)) translateX(10px); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(60px + var(--heat) * 20px)); } }
+.rip.torn .rip-leak { display: none; }
+.rip.torn .rip-body { box-shadow: 0 -30px 60px -10px var(--hit); }
+/* the cards rising out */
+.rip-cards { position: absolute; left: 18px; right: 18px; top: 40px; height: 270px; z-index: 1; }
+.rip-cards i { position: absolute; inset: 0; border-radius: 12px; border: 3px solid rgba(255,255,255,.75);
+  background: var(--card-back, #1b1214) radial-gradient(circle at 50% 50%, var(--sleeve-hi, #ffc929) 0 16%, transparent 17%);
+  box-shadow: 0 8px 20px rgba(0,0,0,.45); transform: translateY(40px) scale(.95); }
+.rip.torn .rip-cards i { transform: translateY(10px); transition: transform .4s; }
+.rip.rise .rip-cards { z-index: 3; }
+.rip.rise .rip-cards i { transform: translateY(-130px) rotate(calc((var(--i) - (var(--n) - 1) / 2) * 7deg)) translateX(calc((var(--i) - (var(--n) - 1) / 2) * 16px));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--hit) 70%, transparent), 0 8px 20px rgba(0,0,0,.45);
+  transition: transform .5s calc(var(--i) * 40ms) cubic-bezier(.2, 1.4, .4, 1), box-shadow .4s; }
+.rip.rise .rip-pack { transform: translateY(70vh) rotate(-8deg) scale(1.1); opacity: .9; transition: transform .6s cubic-bezier(.6, 0, .9, .5); }
+.rip-skip { position: absolute; bottom: 5vh; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.6); font-size: 13px; }
+.rip.bye { opacity: 0; transition: opacity .25s; }
+
+/* =====================  The flip burst  ===================== */
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 9; pointer-events: none; }
+.burst .ring { position: absolute; left: 0; top: 0; width: 80px; height: 80px; margin: -40px; border-radius: 50%;
+  border: 5px solid var(--glow); box-shadow: 0 0 26px 4px var(--glow), inset 0 0 22px var(--glow); animation: burst-ring .7s ease-out forwards; }
+.burst .ring.two { animation-delay: .12s; border-width: 2px; opacity: 0; }
+.burst.h1 .ring.two { display: none; }
+@keyframes burst-ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(4.2); opacity: 0; } }
+.burst i { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 14px 5px var(--glow); opacity: 0; animation: burst-spark .8s var(--d) cubic-bezier(.1, .8, .3, 1) forwards; }
+.burst.shiny i:nth-child(odd) { background: #ff9bf0; }
+@keyframes burst-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--r)) scale(.4); } }
+.slot { position: relative; }
+.big .flip, .slot .flip { transform-style: preserve-3d; }
+.big.open { animation: big-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes big-pop { 0% { scale: 1; } 40% { scale: 1.08; } 100% { scale: 1; } }
+@media (max-width: 600px) { .rip-stage { scale: .85; } }
+@media (prefers-reduced-motion: reduce) { .burst { display: none; } }
