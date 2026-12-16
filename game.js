@@ -943,7 +943,7 @@
   function burstAt(host, r, shiny) {
     const h = r.hype || 0; if (!h && !shiny) return;
     const b = document.createElement("div");
-    b.className = "burst" + (shiny ? " shiny" : "") + " h" + Math.min(4, h);
+    b.className = "flip-burst" + (shiny ? " shiny" : "") + " h" + Math.min(4, h);
     b.style.setProperty("--glow", shiny ? "#7af6ff" : r.glow || "#fff");
     const n = 10 + Math.min(4, h) * 5;
     b.innerHTML = `<span class="ring"></span><span class="ring two"></span>${Array.from({ length: n }, (_, i) => `<i style="--a:${(i * 360) / n + Math.random() * 12}deg;--r:${90 + Math.random() * 90 + h * 25}px;--d:${Math.round(Math.random() * 120)}ms"></i>`).join("")}`;
