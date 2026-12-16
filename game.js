@@ -573,7 +573,8 @@
   }
   let toastTimer = null;
   function toast(html, ms = 3500) {
-    const t = $("toast");
+    let t = $("toast");
+    if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); t.hidden = true; document.body.append(t); }
     const open = document.querySelector("dialog[open]");   // show above any open pop-up
     if (open && t.parentElement !== open) open.append(t); else if (!open && t.parentElement !== document.body) document.body.append(t);
     t.innerHTML = html; t.hidden = false; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show");
@@ -613,8 +614,8 @@
   const packKey = (pack, i) => String(pack.id || "i" + i);
 
   function packHTML(pack, i) {
-    const hits = chaseCards(pack);
-    return `<div class="pick">
+    const hits = chaseCards(pack), k = packKey(pack, i), on = favs().includes(k);
+    return `<div class="pick"><button type="button" class="fav-pack" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on ? "Remove from" : "Add to"} favorites">${on ? "★" : "☆"}</button>
       <button class="pack" data-pack="${i}" ${packAttrs(pack)} aria-label="See the ${esc(pack.name)} pack">${packFace(pack, i)}</button>
       <p class="about">${pack.limited ? '<span class="lim-tag">Today only</span> ' : ""}${pack.showName === false ? `<b class="pack-name">${esc(pack.name)}</b><br>` : ""}${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || "")}</p>
       ${pack.limited ? '<p class="lim-clock"></p>' : ""}
@@ -623,6 +624,103 @@
       <p class="pack-shiny${shinyChance(pack) ? "" : " none"}">✦ Shiny: ${shinyText(pack)}</p>
       ${pack.graded ? '<p class="pack-graded">🏅 Graded pack: every card comes graded 5–10</p>' : ""}
       <button type="button" class="mini-btn" data-see="${i}">See pack</button></div>`;
+  }
+
+  // ---------- Pack list: search, price, sort, favorites and groups ----------
+  const pf = { q: "", price: "all", sort: "default", tab: "all" };
+  const favs = () => (save.favPacks = save.favPacks || []);
+  const groupsOf = () => [...new Set(allPacks().map((p) => (p.group || "").trim()).filter(Boolean))];
+  function packTools() {
+    const tabs = [["all", "All"], ["fav", "★ Favorites"], ...(allPacks().some((p) => p.graded) ? [["graded", "🏅 Graded"]] : []), ...(allPacks().some((p) => p.limited) ? [["limited", "Today only"]] : []), ...groupsOf().map((g) => ["g:" + g, g])];
+    return `<div class="pack-tools">
+      <div class="chips pack-tabs">${tabs.map(([v, l]) => `<button type="button" class="chip" data-ptab="${esc(v)}" aria-pressed="${pf.tab === v}">${esc(l)}</button>`).join("")}</div>
+      <div class="pack-filters">
+        <input type="search" id="packQ" placeholder="Search packs" value="${esc(pf.q)}" aria-label="Search packs">
+        ${CO ? `<select id="packPrice" aria-label="Price"><option value="all">All prices</option><option value="free">Free</option><option value="lo">Under 50</option><option value="mid">50 to 200</option><option value="hi">Over 200</option></select>` : ""}
+        <select id="packSort" aria-label="Sort"><option value="default">Default order</option><option value="new">Newest</option>${CO ? '<option value="up">Price: low to high</option><option value="down">Price: high to low</option>' : ""}<option value="name">Name A–Z</option></select>
+      </div></div>`;
+  }
+  function packGridHTML() {
+    let list = allPacks().map((p, i) => [p, i]);
+    const q = pf.q.toLowerCase(), f = favs();
+    list = list.filter(([p, i]) => {
+      if (q && !`${p.name} ${p.about || ""} ${p.group || ""}`.toLowerCase().includes(q)) return false;
+      if (pf.tab === "fav" && !f.includes(packKey(p, i))) return false;
+      if (pf.tab === "graded" && !p.graded) return false;
+      if (pf.tab === "limited" && !p.limited) return false;
+      if (pf.tab.startsWith("g:") && (p.group || "").trim() !== pf.tab.slice(2)) return false;
+      const pr = priceOf(p);
+      if (pf.price === "free" && pr) return false;
+      if (pf.price === "lo" && !(pr < 50)) return false;
+      if (pf.price === "mid" && !(pr >= 50 && pr <= 200)) return false;
+      if (pf.price === "hi" && !(pr > 200)) return false;
+      return true;
+    });
+    if (pf.sort === "new") list.reverse();
+    if (pf.sort === "up") list.sort((a, b) => priceOf(a[0]) - priceOf(b[0]));
+    if (pf.sort === "down") list.sort((a, b) => priceOf(b[0]) - priceOf(a[0]));
+    if (pf.sort === "name") list.sort((a, b) => a[0].name.localeCompare(b[0].name));
+    return list.length ? list.map(([p, i]) => packHTML(p, i)).join("")
+      : `<p class="muted no-packs">${pf.tab === "fav" ? "No favorite packs yet. Tap the ☆ on a pack to add it." : "No packs match."}</p>`;
+  }
+  function paintPackGrid() { if ($("packGrid")) { $("packGrid").innerHTML = packGridHTML(); if (specialPack()) tickLimited(); } }
+  function wirePackTools() {
+    if (!$("packQ")) return;
+    $("packQ").oninput = (e) => { pf.q = e.target.value.trim(); paintPackGrid(); };
+    if ($("packPrice")) { $("packPrice").value = pf.price; $("packPrice").onchange = (e) => { pf.price = e.target.value; paintPackGrid(); }; }
+    $("packSort").value = pf.sort; $("packSort").onchange = (e) => { pf.sort = e.target.value; paintPackGrid(); };
+    document.querySelectorAll("#stage [data-ptab]").forEach((b) => (b.onclick = () => {
+      pf.tab = b.dataset.ptab; document.querySelectorAll("#stage [data-ptab]").forEach((x) => x.setAttribute("aria-pressed", x === b)); paintPackGrid(); }));
+  }
+
+  // ---------- Pull history ----------
+  function showHistory() {
+    const h = save.history || [];
+    let d = $("histDlg");
+    if (!d) { d = document.createElement("dialog"); d.id = "histDlg"; d.className = "dlg wide"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d || e.target.closest("[data-close]")) d.close(); }; }
+    const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
+    d.innerHTML = `<div class="dlg-head"><h2>🕘 Pull history</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+      <div class="dlg-body hist">${h.length ? h.map((e) => `<div class="hist-row">
+        <div class="hist-top"><b>${esc(e.pack)}</b>${e.reel ? ' <span class="hist-tag">Single pull</span>' : ""}${e.shinyGod ? ' <span class="hist-tag sg">✦ Shiny God Pack</span>' : e.god ? ' <span class="hist-tag god">🌟 God Pack</span>' : ""}<small>${ago(e.t)}</small></div>
+        <div class="hist-cards">${e.cards.map((x) => { const c = byId(x.id); if (!c) return ""; const r = rarityOf(c);
+          return `<span class="hist-card" style="--glow:${esc(r.glow || "#8e9ab0")}" title="${esc(r.label)}"><i></i>${x.s ? "✦ " : ""}${esc(c.name)}${x.g ? ` <em>PSA ${x.g}</em>` : ""}<small>${x.p ? x.p : x.n > 1 ? "1 in " + fmt(x.n) : "common"}</small></span>`; }).join("")}</div></div>`).join("")
+        : '<p class="muted">Nothing yet. Open a pack and it shows up here.</p>'}</div>`;
+    if (!d.open) d.showModal();
+  }
+
+  // ---------- Welcome pack: a brand-new player picks 1 of 3 packs to open free ----------
+  let welcomeShown = false;
+  function maybeWelcome() {
+    if (welcomeShown || save.welcomed || save.packs > 0 || !CO || G_player_blocked()) return;
+    const list = allPacks().filter((p) => !p.limited).slice(0, 3);
+    if (!list.length) return;
+    welcomeShown = true;
+    const d = document.createElement("dialog"); d.className = "dlg welcome-dlg";
+    d.innerHTML = `<div class="dlg-head"><h2>👋 Welcome! Pick a free pack</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+      <div class="dlg-body"><p class="muted">Choose any one of these to open on us.</p>
+        <div class="welcome-packs">${list.map((p) => `<button type="button" class="welcome-pick" data-wp="${allPacks().indexOf(p)}"><span class="pack" ${packAttrs(p)}>${packFace(p)}</span><b>${esc(p.name)}</b></button>`).join("")}</div></div>`;
+    document.body.appendChild(d); d.showModal();
+    d.onclick = (e) => {
+      const b = e.target.closest("[data-wp]");
+      const bye = () => { const t = $("toast"); if (t && d.contains(t)) document.body.append(t); d.close(); d.remove(); };
+      if (b) { save.welcomed = true; store(); bye(); const p = allPacks()[+b.dataset.wp]; toast(`🎁 Your free ${esc(p.name)} pack!`); openSpecial(p, false); return; }
+      if (e.target === d || e.target.closest("[data-close]")) bye();
+    };
+  }
+  const G_player_blocked = () => !!document.querySelector("dialog[open]");
+
+  // ---------- The FREE button: shows whenever something free is waiting ----------
+  function paintFreeFab() {
+    let b = $("freeFab");
+    if (!b) {
+      b = document.createElement("button"); b.type = "button"; b.id = "freeFab"; b.className = "free-fab";
+      b.onclick = () => { history.replaceState(null, "", location.pathname + location.search); window.CardGame.go ? window.CardGame.go("play") : null; showPack(); scrollTo({ top: 0, behavior: "smooth" }); };
+      document.body.appendChild(b);
+    }
+    const a = adv(), n = (freePackReady() ? 1 : 0) + (a.packs || 0) + (a.boxes || 0) + (a.god || 0) + (a.sgod || 0) + (CO && save.welcomed !== true && save.packs === 0 ? 1 : 0);
+    b.hidden = !n || !CO;
+    b.innerHTML = `<b>FREE</b><span class="ff-card">?</span>${n > 1 ? `<em>${n}</em>` : ""}`;
+    b.title = n === 1 ? "You have something free to open!" : `You have ${n} free things to open!`;
   }
 
   // What the Space key does right now (changes with each screen)
@@ -653,13 +751,20 @@
         ${adv().boxes > 0 ? `<button type="button" class="deal advent-deal" data-deal="box"><b>📦 ${adv().boxes} free box${adv().boxes === 1 ? "" : "es"} of 10</b><span>From codes and the advent calendar</span></button>` : ""}
         ${bundle.length >= 2 && CO ? `<button type="button" class="deal" id="bundleBtn"><b>Bundle: ${bundle.length} packs</b><span>${bundle.map((p) => esc(p.name)).join(" + ")} · ${coinTag(bundlePrice(bundle))} <s>${fmt(bundle.reduce((t, p) => t + priceOf(p), 0))}</s></span></button>` : ""}
       </div>
-      <p class="hint">${allPacks().length > 1 ? "Choose a pack" : "Tap the pack to open it"}</p>
-      <div class="packs">${allPacks().map(packHTML).join("")}</div>
+      ${allPacks().length > 1 ? packTools() : ""}
+      <p class="hint">${allPacks().length > 1 ? "Choose a pack" : "Tap the pack to open it"} <button type="button" class="linkish hist-link" id="histOpen">🕘 Pull history</button></p>
+      <div class="packs" id="packGrid">${packGridHTML()}</div>
       ${pityOn() ? `<p class="pity">Bad-luck protection: ${esc(RARITIES[norm(PITY.rarity)].label)} or better guaranteed within <b>${pityLeft()}</b> pack${pityLeft() === 1 ? "" : "s"}</p>` : ""}
       <p class="hint small"><a href="#build">Build another pack →</a></p></div>`;
-    document.querySelectorAll("#stage .pack").forEach((el) => { el.onclick = () => showPackPage(+el.dataset.pack); });
-    document.querySelectorAll("#stage [data-see]").forEach((b) => { b.onclick = () => showPackPage(+b.dataset.see); });
+    $("packGrid").onclick = (e) => {
+      const fav = e.target.closest("[data-fav]");
+      if (fav) { const f = favs(), k = fav.dataset.fav; save.favPacks = f.includes(k) ? f.filter((x) => x !== k) : [...f, k]; store(); paintPackGrid(); return; }
+      const el = e.target.closest("[data-pack], [data-see]"); if (el) showPackPage(+(el.dataset.pack ?? el.dataset.see));
+    };
+    wirePackTools();
+    $("histOpen").onclick = showHistory;
     spaceAction = () => showPackPage(Math.max(0, allPacks().indexOf(lastPack)));
+    maybeWelcome();
     document.querySelectorAll("#stage [data-deal]").forEach((b) => (b.onclick = () => {
       const i = Math.max(0, allPacks().indexOf(lastPack)), d = b.dataset.deal;
       showPackPage(i, true, d === "god" || d === "sgod" ? d : d === "box" ? "box" : true);
@@ -725,14 +830,17 @@
           <p class="muted">${pack.mine ? '<span class="yours">Yours</span> ' : ""}${esc(pack.about || `${pack.slots.length} cards`)}</p>
           ${CO ? `<p class="pp-price">${price ? coinTag(price) + " a pack" : '<b class="free">Free</b>'} <span class="ev">· avg. value back ${fmt(packValue(pack))}</span></p>` : ""}
           ${pack.limited ? '<p class="lim-clock"></p>' : ""}
+          ${fm ? "" : `<div class="qty-step" role="group" aria-label="How many packs"><span>How many?</span><button type="button" id="ppMinus" aria-label="One fewer">−</button><b id="ppQty">1</b><button type="button" id="ppPlus" aria-label="One more">+</button></div>`}
           <div class="actions pp-acts"><button type="button" class="btn${fm === "god" || fm === "sgod" ? " god-btn" : ""}" id="ppOpen">${fm === "sgod" ? "✦ Open your Shiny God Pack!" : fm === "god" ? "🌟 Open your God Pack!" : fm === "daily" ? "Open free 🎁" : fm === "advent" ? "Open free 🎄" : `Open pack${CO && price ? " · " + coinTag(price) : ""}`}</button>
             <button type="button" class="btn alt${adv().boxes > 0 ? " advent-box" : ""}" id="ppBox">Box of 10${adv().boxes > 0 ? " · free 🎄" : CO ? " · " + coinTag(boxPrice(pack)) : ""}</button>
+            <button type="button" class="btn alt demo-btn" id="ppDemo">🧪 Demo open</button>
             ${adv().packs >= 2 ? `<button type="button" class="btn alt open-all" id="ppAll">🎁 Open all ${Math.min(adv().packs, MAX_ALL)} free packs at once</button>` : ""}</div>
           <div class="pp-odds"><b>Chance per pack</b>
             ${pack.graded ? `<div class="odd graded-odd"><span>🏅 Graded 9 or 10</span><span class="bar"><i style="width:30%"></i></span><b>30% a card</b></div>` : ""}
             <div class="odd god-odd"><span>🌟 God pack</span><span class="bar"><i style="width:2%"></i></span><b>1 in 500</b></div>
             <div class="odd god-odd sg"><span>✦ Shiny god pack</span><span class="bar"><i style="width:1%"></i></span><b>1 in 5,000</b></div>
             <div class="odd shiny-odd"><span>✦ Shiny</span><span class="bar"><i style="width:${Math.max(shinyChance(pack) ? 2 : 0, shinyChance(pack) * 100)}%"></i></span><b>${shinyChance(pack) ? pct(shinyChance(pack)) : "0%"}</b></div>${odds.map(([r, p]) => `<div class="odd"><span>${esc(r.label)} or better</span><span class="bar"><i style="width:${Math.max(p ? 2 : 0, p * 100)}%;background:${esc(r.glow || "#fff")}"></i></span><b>${pct(p)}</b></div>`).join("")}</div>
+          <div class="pp-slots"><b>What's in each slot</b>${slotGroups(pack).map(([a, b, r]) => `<div class="slot-row"><span>${a === b ? `Card ${a}` : `Cards ${a}–${b}`}</span><span class="rbadge" style="--glow:${esc(RARITIES[r].glow || "#8e9ab0")}">${esc(RARITIES[r].label)}${rank(r) < RARITY_KEYS.length - 1 ? " or better" : ""}</span></div>`).join("")}</div>
           <div class="pp-have"><span>You have <b>${have}</b> of <b>${pool.length}</b> cards from this pack</span><span class="lvbar wide"><i style="width:${pool.length ? (have / pool.length) * 100 : 0}%"></i></span></div>
           ${pityOn() ? `<p class="pity left">Bad-luck protection: ${esc(RARITIES[norm(PITY.rarity)].label)} or better within <b>${pityLeft()}</b> pack${pityLeft() === 1 ? "" : "s"}</p>` : ""}
         </div>
@@ -750,7 +858,15 @@
         }).join("")}</div></section>
     </div>`;
     const packBtn = $("stage").querySelector(".pp .pack");
-    const open = () => choose(packBtn);
+    let qty = 1;
+    const paintQty = () => {
+      if (!$("ppQty")) return;
+      $("ppQty").textContent = qty; $("ppMinus").disabled = qty <= 1; $("ppPlus").disabled = qty >= 10;
+      if (!fm) $("ppOpen").innerHTML = `Open ${qty > 1 ? qty + " packs" : "pack"}${CO && price ? " · " + coinTag(price * qty) : ""}`;
+    };
+    if ($("ppQty")) { $("ppMinus").onclick = () => { qty = Math.max(1, qty - 1); paintQty(); }; $("ppPlus").onclick = () => { qty = Math.min(10, qty + 1); paintQty(); }; paintQty(); }
+    $("ppDemo").onclick = () => openDemo(pack);
+    const open = () => (qty > 1 && !fm ? openBox(pack, qty, { price: price * qty, label: `${qty} packs` }) : choose(packBtn));
     packBtn.onclick = open; $("ppOpen").onclick = open;
     $("ppBox").onclick = () => { const usedFree = adv().boxes > 0; openBox(pack); if (usedFree) showPackPage(i, false); };
     if ($("ppAll")) $("ppAll").onclick = () => {
@@ -764,6 +880,26 @@
     if (pack.limited) tickLimited();
     $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  // Group the pack's slots: "Cards 1–6: Common or better"
+  function slotGroups(pack) {
+    const out = [];
+    pack.slots.forEach((s, i) => {
+      const r = norm(s.min || RARITY_KEYS[0]), last = out[out.length - 1];
+      if (last && last[2] === r) last[1] = i + 1; else out.push([i + 1, i + 1, r]);
+    });
+    return out;
+  }
+  // Open a pack without paying (demo, or the welcome pack)
+  function openSpecial(pack, demo) {
+    spaceAction = null;
+    $("stage").innerHTML = `<div class="picker"><p class="hint" style="visibility:hidden">.</p><div class="packs">
+      <div class="pick chosen"><button class="pack" ${packAttrs(pack)}>${packFace(pack)}</button></div></div></div>`;
+    $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    openPack(pack, $("stage").querySelector(".pack"), demo);
+  }
+  const openDemo = (pack) => openSpecial(pack, true);
+  ["pack", "box", "buy", "freePack", "advent", "gift", "game", "spin"].forEach((ev) => on(ev, () => setTimeout(paintFreeFab)));
+  setInterval(paintFreeFab, 30000); setTimeout(paintFreeFab, 300);
   function showPackByKey(key) {
     const i = allPacks().findIndex((p, j) => packKey(p, j) === key);
     if (i < 0) { showPack(); return; }
@@ -812,7 +948,7 @@
   const pityOn = () => typeof PITY !== "undefined" && PITY.packs > 0 && RARITIES[norm(PITY.rarity)];
   const pityLeft = () => (pityOn() ? Math.max(1, PITY.packs - (save.dry || 0)) : 0);
   const topScore = (x) => { const c = byId(x.id); return c ? rank(c.rarity) * 10 + (x.shiny ? 5 : 0) : -1; };
-  function rollPack(packDef) {
+  function rollPack(packDef, demo = false) {
     ensure();
     const pool = poolFor(packDef);
     let slots = packDef.slots;
@@ -864,15 +1000,27 @@
     if (pityOn()) save.dry = pulls.some((c) => rank(c.rarity) >= pityRank) ? 0 : (save.dry || 0) + 1;
     if (god) save.gods = (save.gods || 0) + 1;
     if (shinyGod) save.shinyGods = (save.shinyGods || 0) + 1;
-    emit("pack", { pulls, isNew, pack: packDef, pity: pityNow, god, shinyGod });
+    if (!demo) {
+      // Pull history: what came out of every pack, and how rare each card was
+      save.history = save.history || [];
+      save.history.unshift({ t: Date.now(), pack: packDef.name, god, shinyGod,
+        cards: pulls.map((c) => ({ id: c.id, s: c.shiny ? 1 : 0, g: c.grade || 0, n: Math.round(packsPerCard(packDef, c)) || 0 })) });
+      save.history.length = Math.min(save.history.length, 100);
+      emit("pack", { pulls, isNew, pack: packDef, pity: pityNow, god, shinyGod });
+    }
     return { pulls, isNew, god, shinyGod };
   }
 
-  async function openPack(packDef, pack) {
+  // demo = try the pack: everything happens on a copy of your save, so nothing is kept
+  let demoMode = false;
+  async function openPack(packDef, pack, demo = false) {
     spaceAction = null;
     lastPack = packDef;
-    const { pulls, isNew, god, shinyGod } = rollPack(packDef);
-    store();
+    demoMode = demo;
+    let rolled;
+    if (demo) { const real = save, fg = forceGod; save = JSON.parse(JSON.stringify(real)); forceGod = false; try { rolled = rollPack(packDef, true); } finally { save = real; forceGod = fg; } }
+    else { rolled = rollPack(packDef); store(); }
+    const { pulls, isNew, god, shinyGod } = rolled;
     quietShiny = !!shinyGod;   // the banner already celebrated, so no big pop-up for every card
     if (god) await godBanner(shinyGod);
     if (speed === "instant") {
@@ -1013,12 +1161,29 @@
       <button class="pile" id="pile" aria-label="Reveal the next card">
         ${pulls.map((c, i) => `<div class="pb back" style="--i:${pulls.length - 1 - i}"></div>`).join("")}
       </button>
+      <div class="ks-bar" id="ksBar" hidden></div>
       <div class="got" id="got"></div>
       <div class="actions" style="margin-top:4px"><button class="btn alt" id="skip">Reveal all</button></div>
+      ${demoMode ? '<p class="demo-note">🧪 Demo open · these cards aren\'t kept</p>' : ""}
     </div>`;
 
     let next = 0, current = null, busy = false, skipping = false;
-    const pile = $("pile"), call = $("call");
+    const pile = $("pile"), call = $("call"), soldIdx = new Set();
+    // Keep or Sell each card as it's revealed
+    const ksBar = $("ksBar");
+    const showKs = (i) => {
+      if (!CO || demoMode || skipping) { ksBar.hidden = true; return; }
+      const c = pulls[i];
+      ksBar.hidden = false;
+      ksBar.innerHTML = `<button type="button" class="btn small ks-keep" id="ksKeep">✓ Keep</button><button type="button" class="btn small alt ks-sell" id="ksSell">Sell ${coinTag(sellValue(c))}</button>`;
+      $("ksKeep").onclick = (e) => { e.stopPropagation(); step(); };
+      $("ksSell").onclick = (e) => {
+        e.stopPropagation(); if (soldIdx.has(i)) return;
+        const v = sellOne(c); if (!v) { toast("Can't sell that one."); return; }
+        soldIdx.add(i); current && current.big.classList.add("sold-out"); tone(1200, 0, .08, "triangle", .05);
+        ksBar.innerHTML = `<span class="ks-sold">Sold +${fmt(v)}</span>`; store(); setTimeout(step, calm ? 0 : 380);
+      };
+    };
 
     async function reveal() {
       const card = pulls[next], r = rarityOf(card), h = r.hype || 0, fresh = isNew[next];
@@ -1076,17 +1241,19 @@
         call.textContent = r.label + (fresh ? " · New!" : "");
       }
       if (next === pulls.length && !skipping) call.textContent += "  (tap to finish)";
+      showKs(next - 1);
     }
 
     function tuck() {
       // move the shown card down into the row underneath
       if (!current) return;
+      ksBar.hidden = true;
       const { big, card } = current;
       pile.querySelector(".rays")?.remove();
       big.classList.add("leave");
       setTimeout(() => big.remove(), 280);
       const tiny = document.createElement("div");
-      tiny.className = "tiny" + (rarityOf(card).shine ? " shine" : "");
+      tiny.className = "tiny" + (rarityOf(card).shine ? " shine" : "") + (big.classList.contains("sold-out") ? " sold" : "");
       tiny.innerHTML = `<div>${cardHTML(card)}</div>`;
       $("got").append(tiny);
       current = null;
@@ -1097,7 +1264,7 @@
       busy = true;
       tuck();
       if (next < pulls.length) { await reveal(); busy = false; }
-      else { spaceAction = null; await wait(250); showSummary(pulls, isNew); }
+      else { spaceAction = null; await wait(250); showSummary(pulls, isNew, false, soldIdx); }
     }
 
     pile.onclick = step;
@@ -1110,14 +1277,15 @@
       busy = true;
       while (next < pulls.length) { tuck(); await reveal(); await wait(120); }
       tuck(); await wait(250);
-      showSummary(pulls, isNew);
+      showSummary(pulls, isNew, false, soldIdx);
     };
   }
 
   // =================== 3. Summary (and the "All at once" reveal) ===================
   const badge = (r) => `<span class="rbadge" style="--glow:${esc(r.glow || "#8e9ab0")}">${esc(r.label)}</span>`;
 
-  async function showSummary(pulls, isNew, animate = false) {
+  async function showSummary(pulls, isNew, animate = false, preSold = null) {
+    const demo = demoMode;
     spaceAction = null;
     const bestRank = Math.max(...pulls.map((c) => rank(c.rarity)));
     $("stage").innerHTML = `<div class="results">
@@ -1130,15 +1298,17 @@
             <div class="flip"><div class="face back"></div><div class="face front">${cardHTML(c)}${badge(r)}</div></div>
           </div>
           <div class="tag"${animate ? "" : ' style="opacity:1"'}>${isNew[i] ? '<span class="newtag">New!</span>' : "&nbsp;"}
-            ${CO ? `<button type="button" class="sell-btn" data-sell="${i}">Sell ${coinTag(sellValue(c))}</button>` : ""}</div></div>`;
+            ${CO && !demo ? `<button type="button" class="sell-btn" data-sell="${i}">Sell ${coinTag(sellValue(c))}</button>` : ""}</div></div>`;
       }).join("")}</div>
+      ${demo ? '<p class="demo-note big">🧪 That was a demo, so these cards weren\'t kept. Like what you saw?</p>' : ""}
       <div class="actions" id="resultActions"${animate ? " hidden" : ""}>
-        ${lastPack ? `<button class="btn" id="again">Open another ${esc(lastPack.name)}${CO ? " · " + coinTag(priceOf(lastPack)) : ""}</button>` : ""}
+        ${demo && lastPack ? `<button class="btn" id="again">Open it for real${CO ? " · " + coinTag(priceOf(lastPack)) : ""}</button><button class="btn alt" id="demoAgain">🧪 Demo again</button>` : ""}
+        ${!demo && lastPack ? `<button class="btn" id="again">Open another ${esc(lastPack.name)}${CO ? " · " + coinTag(priceOf(lastPack)) : ""}</button>` : ""}
         <button class="btn alt" id="choose">Back to pack</button>
         <button class="btn alt" id="allPacks">All packs</button>
         <button class="btn alt" id="copyPull">Copy pull</button>
         <button class="btn alt" id="sharePull">Share picture</button>
-        ${CO ? `<button class="btn alt" id="sellAll">Sell all ${coinTag(pulls.reduce((t, c) => t + sellValue(c), 0))}</button>` : ""}</div></div>`;
+        ${CO && !demo ? `<button class="btn alt" id="sellAll">Sell all ${coinTag(pulls.reduce((t, c) => t + sellValue(c), 0))}</button>` : ""}</div></div>`;
     const slots = [...document.querySelectorAll("#stage .slot")];
     slots.forEach((slot) => {
       slot.onpointermove = (e) => {
@@ -1168,6 +1338,7 @@
     renderBinder();
     const again = $("again");
     if (again) { again.onclick = () => window.CardGame.openNow(lastPack); again.focus({ preventScroll: true }); }
+    if ($("demoAgain")) $("demoAgain").onclick = () => openDemo(lastPack);
     $("choose").onclick = () => { const i = allPacks().indexOf(lastPack); if (i >= 0) showPackPage(i, false); else showPack(); };
     $("allPacks").onclick = () => { history.pushState(null, "", location.pathname + location.search); showPack(); };
     $("sharePull").onclick = () => window.CardFeatures && window.CardFeatures.sharePull(pulls, lastPack ? lastPack.name : "Pack");
@@ -1178,7 +1349,7 @@
       try { await navigator.clipboard.writeText(text); toast("Pull copied! Paste it anywhere to share."); }
       catch (e) { toast("Couldn't copy here. Your browser blocked it."); }
     };
-    if (CO) {
+    if (CO && !demo) {
       const sold = new Set();
       const sellAt = (i) => {
         if (sold.has(i)) return 0;
@@ -1195,6 +1366,11 @@
         b.disabled = !left; b.innerHTML = left ? `Sell all ${coinTag(left)}` : "All sold";
       };
       document.querySelectorAll("#stage [data-sell]").forEach((b) => { b.onclick = () => { sellAt(+b.dataset.sell); paintSellAll(); renderBinder(); }; });
+      if (preSold) preSold.forEach((i) => {   // sold while revealing
+        sold.add(i); const btn = document.querySelector(`#stage [data-sell="${i}"]`);
+        if (btn) { btn.disabled = true; btn.innerHTML = "Sold"; btn.closest(".tag").previousElementSibling.classList.add("sold"); }
+      });
+      paintSellAll();
       $("sellAll").onclick = () => {
         let total = 0; pulls.forEach((c, i) => { total += sellAt(i); });
         paintSellAll(); renderBinder();
@@ -1202,6 +1378,7 @@
       };
     }
     spaceAction = lastPack ? () => window.CardGame.openNow(lastPack) : showPack;
+    demoMode = false;
   }
 
   // =================== Booster box: open 10 packs at once ===================
@@ -1209,6 +1386,7 @@
   function openBox(packDef, n = 10, opt = {}) {
     if (!packDef || n < 1) return;
     if (opt.free) {}
+    else if (opt.price != null) { if (!spend(opt.price)) return; }
     else if (n === 10 && adv().boxes > 0) { adv().boxes--; store(); }
     else if (!spend(boxPrice(packDef, n))) return;
     lastPack = packDef;
@@ -1683,7 +1861,7 @@
     priceOf, boxPrice, get coinsOn() { return !!CO; },
     packValue,
     showPackByKey, on, emit, rollPack, spend, earn, store, toast, fmt, coinTag, sellValue, buyPrice, buyCard, inspect, packValue, celebrate, renderBinder,
-    rarityOf, tone, sfx, calm, shinyFx, get save() { return save; }, dayKey, seeded, shinyOf, spareNormal, marketMult, marketTrend, baseSell, specialPack, flash, confetti, showPackPage, openBox, SHINY_MULT, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
+    rarityOf, tone, sfx, calm, shinyFx, get save() { return save; }, dayKey, seeded, shinyOf, spareNormal, marketMult, marketTrend, baseSell, specialPack, flash, confetti, showPackPage, openBox, openDemo, slotGroups, packsPerCard, paintFreeFab, showHistory, SHINY_MULT, get allPacks() { return allPacks(); }, get lastPack() { return lastPack; }, set lastPack(p) { lastPack = p; },
   };
 
   renderBinder();

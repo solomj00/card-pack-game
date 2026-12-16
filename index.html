@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=75">
+  <link rel="stylesheet" href="style.css?v=77">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -17,6 +17,7 @@
     <a class="logo" href="#"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span><span id="setName">Card Set</span></a>
     <nav class="tabs" aria-label="Sections">
       <a href="#" id="tabPlay" class="tab" data-short="Packs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 4H7zM7 7h10v14H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Open packs</span></a>
+      <a href="#pulls" id="tabPulls" class="tab" data-short="Pulls"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><span>Single pulls</span></a>
       <a href="#make" id="tabMake" class="tab" data-short="Make"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Make cards</span></a>
       <a href="#build" id="tabBuild" class="tab" data-short="Build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Build a pack</span></a>
       <a href="#shop" id="tabShop" class="tab" data-short="Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.5 12h-13zM8 8V6a4 4 0 018 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Card shop</span></a>
@@ -52,6 +53,7 @@
     </header>
 
     <!-- Open packs -->
+    <section id="pullsView" class="panel pulls-view" hidden></section>
     <section id="playView">
       <div class="tiles">
         <div class="tile"><div><span>Cards in set</span><b id="sTotal">0</b><small>Cards that can come out of packs</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
@@ -148,6 +150,7 @@
 
           <fieldset><legend>Wrapper</legend>
             <label class="field">Pack name<input id="wsName" maxlength="14" value="MY PACK"></label>
+            <label class="field">Group <small class="hint">(optional, makes a tab on the Open packs page)</small><input id="wsGroup" maxlength="20" placeholder="e.g. Dragons" list="wsGroups"></label>
             <div class="field">Colours
               <div class="swatches" id="wsSwatches"></div>
               <div class="row"><label class="color">Main<input type="color" id="wsC1" value="#ff4f6d"></label>
@@ -225,7 +228,10 @@
         <div><h2>Card shop</h2><p class="muted">Buy the exact card you're missing. Prices are a multiple of what a card sells for.</p></div>
         <div class="filters" id="shopFilters"></div>
       </div>
-      <div class="pick-tools shop-tools"><input type="search" id="shopQ" placeholder="Search cards" aria-label="Search the shop"></div>
+      <div class="pick-tools shop-tools"><input type="search" id="shopQ" placeholder="Search cards" aria-label="Search the shop">
+        <label class="shop-range">Price <input type="number" id="shopMin" min="0" placeholder="From" aria-label="Lowest price"> – <input type="number" id="shopMax" min="0" placeholder="To" aria-label="Highest price"></label>
+        <select id="shopSort" aria-label="Sort the shop"><option value="value">Highest value</option><option value="cheap">Lowest price</option><option value="rare">Rarest first</option><option value="name">Name A–Z</option></select></div>
+      <div class="shop-cart" id="shopCart" hidden></div>
       <div class="grid shop-grid" id="shopGrid"></div>
     </section>
 
@@ -410,22 +416,23 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=75"></script>
-<script src="published.js?v=75"></script>
-<script src="game.js?v=75"></script>
-<script src="builder.js?v=75"></script>
-<script src="maker.js?v=75"></script>
-<script src="extras.js?v=75"></script>
-<script src="mart.js?v=75"></script>
-<script src="games.js?v=75"></script>
-<script src="minigames.js?v=75"></script>
-  <script src="runner.js?v=75"></script>
-<script src="advent.js?v=75"></script>
-<script src="features.js?v=75"></script>
-<script src="profiles.js?v=75"></script>
-<script src="products.js?v=75"></script>
-<script src="backup.js?v=75"></script>
-<script src="show.js?v=75"></script>
-<script src="publish.js?v=75"></script>
+<script src="cards.js?v=77"></script>
+<script src="published.js?v=77"></script>
+<script src="game.js?v=77"></script>
+<script src="builder.js?v=77"></script>
+<script src="maker.js?v=77"></script>
+<script src="extras.js?v=77"></script>
+<script src="mart.js?v=77"></script>
+<script src="games.js?v=77"></script>
+<script src="minigames.js?v=77"></script>
+  <script src="runner.js?v=77"></script>
+  <script src="reels.js?v=77"></script>
+<script src="advent.js?v=77"></script>
+<script src="features.js?v=77"></script>
+<script src="profiles.js?v=77"></script>
+<script src="products.js?v=77"></script>
+<script src="backup.js?v=77"></script>
+<script src="show.js?v=77"></script>
+<script src="publish.js?v=77"></script>
 </body>
 </html>

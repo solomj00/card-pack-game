@@ -157,6 +157,19 @@ The **Mini games** tab has five games:
 
 
 
+
+## Single pulls, demo opens and more
+- **Single pulls 🎰** (in the menu): pay once to win one card. Each reel lists every card with its exact chance and value. A strip of cards spins, slows down and stops on your prize, then you choose Keep or Sell. Reels are made from your cards automatically: a Starter reel, Rare Rush, a Chase reel and one per card type. Tune them in `reels.js`.
+- **Demo open / demo spin:** try any pack or reel for free. You see what you would have got, but nothing is kept.
+- **Keep or Sell while revealing:** in one-by-one mode, each card gets ✓ Keep and Sell buttons as it flips.
+- **Open several packs:** on a pack's page, use − and + to open 1 to 10 at once.
+- **What's in each slot:** a pack's page lists what each slot can give, for example "Cards 1–6: Common or better".
+- **Pack list tools:** search, price filter, sort, ☆ favorites and tabs. Packs with a **Group** (set in Build a pack) get their own tab.
+- **Card shop:** price range, sort (highest value, lowest price, rarest, name), and a 🛒 cart to buy several cards at once.
+- **Welcome pack:** a brand-new player picks 1 of 3 packs to open free.
+- **Pull history:** 🕘 on the Open packs page lists every pack and single pull you've opened, with how rare each card was.
+- **FREE button:** a glowing **FREE ?** button at the top shows whenever a free pack, box or God Pack is waiting.
+
 ## Card Dash 🏃
 - A free endless runner in **Mini games → Card Dash**. You play a little card running through a sunset city.
 - **Jump:** tap, Space or ↑. Tap again in the air for a double jump.

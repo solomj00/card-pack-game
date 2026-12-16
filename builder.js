@@ -45,7 +45,7 @@
     if (st.poolMode === "pick" && picked.length) bits.push(`${picked.length} picked card${picked.length === 1 ? "" : "s"}`);
     if (st.poolMode === "types" && st.types.length) bits.push(st.types.join(", "));
     return {
-      mine: true, id: st.id, name: (st.name || "MY PACK").trim().toUpperCase(),
+      mine: true, id: st.id, name: (st.name || "MY PACK").trim().toUpperCase(), ...(st.group && st.group.trim() ? { group: st.group.trim() } : {}),
       color: st.color, color2: st.color2, pattern: st.pattern, finish: st.finish,
       coverMode: st.coverMode,
       coverCard: st.coverMode === "card" ? st.coverCard : null,
@@ -58,7 +58,7 @@
     };
   }
   const fromPack = (p) => ({
-    id: p.id, name: p.name, color: p.color, color2: p.color2 || p.color, pattern: p.pattern || "crimp",
+    id: p.id, name: p.name, group: p.group || "", color: p.color, color2: p.color2 || p.color, pattern: p.pattern || "crimp",
     finish: p.finish || "matte", coverMode: p.coverMode || (p.coverImg ? "upload" : p.coverCard != null ? "card" : "auto"),
     coverCard: p.coverCard ?? null, coverImg: p.coverImg || "", artSize: p.artSize || "window", showName: p.showName !== false, count: p.slots.length,
     guarantee: (p.slots.find((x) => G.rank(x.min) >= 1) || {}).min || "", luck: p.luck || 1, shinyEvery: typeof p.shinyEvery === "number" ? p.shinyEvery : 5, graded: !!p.graded, types: p.types || [],
@@ -106,7 +106,7 @@
     `<button type="button" class="chip" role="radio" aria-checked="${on}" data-g="${group}" data-v="${esc(val)}">${esc(label)}</button>`;
 
   function paintControls() {
-    $("wsName").value = s.name;
+    $("wsName").value = s.name; if ($("wsGroup")) $("wsGroup").value = s.group || "";
     $("wsC1").value = s.color; $("wsC2").value = s.color2;
     $("wsSwatches").innerHTML = PALETTES.map(([a, b], i) =>
       `<button type="button" class="swatch" data-i="${i}" aria-label="Colours ${i + 1}" aria-pressed="${s.color === a && s.color2 === b}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></button>`).join("");
@@ -232,6 +232,7 @@
     }
   });
   $("wsName").addEventListener("input", (e) => { s.name = e.target.value; paintPreview(); });
+  $("wsGroup").addEventListener("input", (e) => { s.group = e.target.value; });
   $("wsC1").addEventListener("input", (e) => { s.color = e.target.value; paintPreview(); });
   $("wsC2").addEventListener("input", (e) => { s.color2 = e.target.value; paintPreview(); });
   $("wsCount").addEventListener("input", (e) => { s.count = +e.target.value; $("wsCountOut").textContent = s.count; paintPreview(); });
@@ -333,14 +334,16 @@
     $("gamesView").hidden = view !== "games";
     $("adventView").hidden = view !== "advent";
     $("showView").hidden = view !== "show";
+    $("pullsView").hidden = view !== "pulls";
     document.body.dataset.view = view;
-    [["tabPlay", "play"], ["tabMake", "make"], ["tabBuild", "build"], ["tabShop", "shop"], ["tabMart", "mart"], ["tabGames", "games"], ["tabShow", "show"], ["tabAdvent", "advent"], ["tabRewards", "rewards"], ["tabCollection", "collection"]]
+    [["tabPlay", "play"], ["tabPulls", "pulls"], ["tabMake", "make"], ["tabBuild", "build"], ["tabShop", "shop"], ["tabMart", "mart"], ["tabGames", "games"], ["tabShow", "show"], ["tabAdvent", "advent"], ["tabRewards", "rewards"], ["tabCollection", "collection"]]
       .forEach(([id, v]) => $(id).setAttribute("aria-current", v === view ? "page" : "false"));
     if (view === "build") { paintControls(); paintMine(); }
     if (view === "make" && window.CardMaker) window.CardMaker.paint();
     if ((view === "shop" || view === "rewards") && window.CardExtras) window.CardExtras.paint(view);
     if (view === "mart" && window.CardMart) window.CardMart.paint();
     if (view === "games" && window.CardGames) window.CardGames.paint();
+    if (view === "pulls" && window.CardReels) window.CardReels.paint();
     if (play && render && !document.querySelector("#stage .chosen, #stage .table, #stage .results")) G.showPicker();
     if (play && location.hash && !location.hash.startsWith("#pack-")) history.replaceState(null, "", location.pathname + location.search);
   }
@@ -375,7 +378,7 @@
     if (location.hash.startsWith("#pack-")) { go("play", false); G.showPackByKey(decodeURIComponent(location.hash.slice(6))); return; }
     goHash();
   };
-  const goHash = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart", "#games": "games", "#advent": "advent", "#show": "show" }[location.hash] || "play");
+  const goHash = () => go({ "#build": "build", "#make": "make", "#collection": "collection", "#shop": "shop", "#rewards": "rewards", "#mart": "mart", "#games": "games", "#advent": "advent", "#show": "show", "#pulls": "pulls" }[location.hash] || "play");
   addEventListener("hashchange", route);
   $("tabPlay").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); go("play"); G.showPicker(); };
   document.querySelector(".logo").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); go("play"); G.showPicker(); };

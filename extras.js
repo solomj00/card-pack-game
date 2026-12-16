@@ -211,22 +211,55 @@
   }
 
   // ---------- Card shop ----------
-  let shopFilter = "missing", shopQ = "";
+  let shopFilter = "missing", shopQ = "", shopMin = 0, shopMax = 0, shopSort = "value";
+  const cart = [];   // card ids waiting to be bought together
   function paintShop() {
     const owned = G.save.owned;
     const f = [["missing", "Missing"], ["all", "All"], ...RARITY_KEYS.map((k) => [k, RARITIES[k].label])];
     $("shopFilters").innerHTML = f.map(([v, l]) => `<button class="chip" aria-pressed="${shopFilter === v}" data-sf="${v}">${esc(l)}</button>`).join("");
     const list = G.packCards.filter((c) => (shopFilter === "all" || (shopFilter === "missing" ? !owned[c.id] : c.rarity === shopFilter))
-      && (!shopQ || `${c.name} ${c.type}`.toLowerCase().includes(shopQ.toLowerCase())));
+      && (!shopQ || `${c.name} ${c.type}`.toLowerCase().includes(shopQ.toLowerCase()))
+      && (!shopMin || G.buyPrice(c) >= shopMin) && (!shopMax || G.buyPrice(c) <= shopMax));
+    const sorters = { value: (a, b) => G.buyPrice(b) - G.buyPrice(a), cheap: (a, b) => G.buyPrice(a) - G.buyPrice(b),
+      rare: (a, b) => G.rank(b.rarity) - G.rank(a.rarity), name: (a, b) => a.name.localeCompare(b.name) };
+    list.sort(sorters[shopSort] || sorters.value);
     $("shopGrid").innerHTML = list.length ? list.map((c) => {
       const n = owned[c.id] || 0, price = G.buyPrice(c);
       return `<div class="shop-item"><div class="mini${G.rarityOf(c).shine ? " shine" : ""}">${n ? `<span class="count">×${n}</span>` : ""}${G.cardHTML(c)}</div>
-        <button type="button" class="btn small${coinsOn && G.save.coins < price ? " alt" : ""}" data-buy="${esc(c.id)}">Buy ${coinsOn ? G.coinTag(price) : ""}</button></div>`;
+        <div class="shop-btns"><button type="button" class="btn small${coinsOn && G.save.coins < price ? " alt" : ""}" data-buy="${esc(c.id)}">Buy ${coinsOn ? G.coinTag(price) : ""}</button>
+        ${coinsOn ? `<button type="button" class="btn small alt cart-add" data-cart="${esc(c.id)}" aria-label="Add ${esc(c.name)} to cart">🛒${cart.filter((id) => id === String(c.id)).length ? " ×" + cart.filter((id) => id === String(c.id)).length : " +"}</button>` : ""}</div></div>`;
     }).join("") : `<p class="muted">${shopFilter === "missing" ? "You have every card. Nice!" : "No cards match."}</p>`;
+    paintCart();
+  }
+  // ---------- The cart: buy several cards at once ----------
+  function paintCart() {
+    const el = $("shopCart"); if (!el) return;
+    const items = cart.map((id) => G.byId(id)).filter(Boolean);
+    el.hidden = !items.length;
+    if (!items.length) { el.innerHTML = ""; return; }
+    const total = items.reduce((t, c) => t + G.buyPrice(c), 0), counts = {};
+    items.forEach((c) => { counts[c.id] = (counts[c.id] || 0) + 1; });
+    el.innerHTML = `<b>🛒 Cart · ${items.length} card${items.length === 1 ? "" : "s"}</b>
+      <div class="cart-items">${Object.keys(counts).map((id) => { const c = G.byId(id); return `<span class="cart-item">${esc(c.name)}${counts[id] > 1 ? " ×" + counts[id] : ""}<button type="button" class="linkish" data-uncart="${esc(id)}" aria-label="Remove ${esc(c.name)}">×</button></span>`; }).join("")}</div>
+      <div class="cart-go"><button type="button" class="btn small" id="cartBuy" ${G.save.coins < total ? "disabled" : ""}>Buy all ${G.coinTag(total)}</button><button type="button" class="btn small alt" id="cartClear">Empty cart</button></div>`;
+    $("cartBuy").onclick = () => {
+      if (!G.spend(total)) { G.toast("Not enough coins for the whole cart."); return; }
+      let fresh = 0;
+      items.forEach((c) => { const isNew = !G.save.owned[c.id]; if (isNew) fresh++; G.save.owned[c.id] = (G.save.owned[c.id] || 0) + 1; G.save.best = Math.max(G.save.best, G.rank(c.rarity)); G.emit("buy", { card: c, isNew }); });
+      G.store(); G.renderBinder(); cart.length = 0;
+      G.toast(`Bought ${items.length} card${items.length === 1 ? "" : "s"}${fresh ? ` · ${fresh} new!` : ""}`); paintShop();
+    };
+    $("cartClear").onclick = () => { cart.length = 0; paintShop(); };
+    el.querySelectorAll("[data-uncart]").forEach((b) => (b.onclick = () => { const i = cart.indexOf(b.dataset.uncart); if (i >= 0) cart.splice(i, 1); paintShop(); }));
   }
   $("shopFilters").addEventListener("click", (e) => { const b = e.target.closest("[data-sf]"); if (b) { shopFilter = b.dataset.sf; paintShop(); } });
   $("shopQ").addEventListener("input", (e) => { shopQ = e.target.value.trim(); paintShop(); });
-  $("shopGrid").addEventListener("click", (e) => { const b = e.target.closest("[data-buy]"); if (b && G.buyCard(G.byId(b.dataset.buy))) paintShop(); });
+  $("shopMin").addEventListener("input", (e) => { shopMin = Math.max(0, +e.target.value || 0); paintShop(); });
+  $("shopMax").addEventListener("input", (e) => { shopMax = Math.max(0, +e.target.value || 0); paintShop(); });
+  $("shopSort").addEventListener("change", (e) => { shopSort = e.target.value; paintShop(); });
+  $("shopGrid").addEventListener("click", (e) => {
+    const ca = e.target.closest("[data-cart]"); if (ca) { cart.push(String(ca.dataset.cart)); paintShop(); return; }
+    const b = e.target.closest("[data-buy]"); if (b && G.buyCard(G.byId(b.dataset.buy))) paintShop(); });
 
   // ---------- Auto-open ----------
   let auto = null;
