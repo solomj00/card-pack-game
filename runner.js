@@ -232,15 +232,15 @@
     if (s && s.shake > 0) ctx.translate(rnd(-6, 6) * s.shake * 3, rnd(-6, 6) * s.shake * 3);
     // sunset sky
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#1b1440"); grad.addColorStop(.45, "#6a2c70"); grad.addColorStop(.75, "#ff7a59"); grad.addColorStop(1, "#ffc46b");
+    grad.addColorStop(0, "#0f0b24"); grad.addColorStop(.5, "#26173f"); grad.addColorStop(.8, "#4a2648"); grad.addColorStop(1, "#6b3448");
     ctx.fillStyle = grad; ctx.fillRect(-10, -10, W + 20, H + 20);
     for (const st2 of sky.stars) { ctx.globalAlpha = .35 + .35 * Math.sin(t * 2 + st2.tw); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(st2.x, st2.y, st2.r, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
     // the sun
-    const sx = W * .72, sy = g - 40, sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 150);
-    sg.addColorStop(0, "rgba(255,240,180,1)"); sg.addColorStop(.35, "rgba(255,170,90,.75)"); sg.addColorStop(1, "rgba(255,120,80,0)");
-    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 150, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(sx, sy, 46, 0, 7); ctx.fill();
+    const sx = W * .8, sy = g - 70, sg = ctx.createRadialGradient(sx, sy, 6, sx, sy, 80);
+    sg.addColorStop(0, "rgba(255,190,140,.35)"); sg.addColorStop(1, "rgba(255,140,110,0)");
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 80, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(240,160,120,.55)"; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, 7); ctx.fill();
     // skyline layers
     const city = (L, speed, base, color, lit) => {
       const off = (scroll * speed) % L.len;
@@ -248,15 +248,15 @@
       for (const b of L.list) for (const k of [0, L.len]) {
         const x = b.x - off + k; if (x > W || x + b.w < 0) continue;
         ctx.fillRect(x, base - b.h, b.w, b.h + 80);
-        if (lit) { ctx.fillStyle = "rgba(255,214,120,.55)"; for (let wy = base - b.h + 10; wy < base - 8; wy += 14) for (let wx = x + 7; wx < x + b.w - 8; wx += 12) if (((wx * 7 + wy * 3 + b.win * 99) | 0) % 5 === 0) ctx.fillRect(wx, wy, 4, 6); ctx.fillStyle = color; }
+        if (lit) { ctx.fillStyle = "rgba(255,214,120,.22)"; for (let wy = base - b.h + 10; wy < base - 8; wy += 14) for (let wx = x + 7; wx < x + b.w - 8; wx += 12) if (((wx * 7 + wy * 3 + b.win * 99) | 0) % 5 === 0) ctx.fillRect(wx, wy, 4, 6); ctx.fillStyle = color; }
       }
     };
-    city(sky.far, .15, g - 18, "rgba(70,30,80,.75)", false);
-    city(sky.near, .4, g, "#2a1538", true);
+    city(sky.far, .15, g - 18, "rgba(52,30,70,.7)", false);
+    city(sky.near, .4, g, "#1a0f2a", true);
     // ground
     ctx.fillStyle = "#170c22"; ctx.fillRect(-10, g, W + 20, H - g + 10);
-    ctx.fillStyle = "#ff7a59"; ctx.fillRect(-10, g, W + 20, 3);
-    ctx.fillStyle = "rgba(255,122,89,.25)";
+    ctx.fillStyle = "#b8566a"; ctx.fillRect(-10, g, W + 20, 3);
+    ctx.fillStyle = "rgba(184,86,106,.25)";
     const dashOff = (scroll * 1) % 40; for (let x = -dashOff; x < W; x += 40) ctx.fillRect(x, g + 16, 20, 3);
     if (s) {
       for (const o of s.things) drawThing(o, t);
@@ -282,11 +282,15 @@
       ctx.beginPath(); ctx.moveTo(o.x + 4, o.y + 4); ctx.lineTo(o.x + o.w - 4, o.y + o.h - 4); ctx.stroke();
     } else if (o.k === "bat") {
       const f = Math.sin(o.flap || 0) * 9, cx = o.x + o.w / 2, cy = o.y + 11;
-      ctx.fillStyle = "#2b1a3a";
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx - 14, cy - 10 - f, cx - 22, cy + 2 - f); ctx.quadraticCurveTo(cx - 12, cy + 2, cx, cy + 6); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx + 14, cy - 10 - f, cx + 22, cy + 2 - f); ctx.quadraticCurveTo(cx + 12, cy + 2, cx, cy + 6); ctx.fill();
-      ctx.beginPath(); ctx.arc(cx, cy + 2, 7, 0, 7); ctx.fill();
-      ctx.fillStyle = "#ff4f6d"; ctx.fillRect(cx - 4, cy, 2, 2); ctx.fillRect(cx + 2, cy, 2, 2);
+      const shape = () => {
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx - 14, cy - 10 - f, cx - 22, cy + 2 - f); ctx.quadraticCurveTo(cx - 12, cy + 2, cx, cy + 6);
+        ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx + 14, cy - 10 - f, cx + 22, cy + 2 - f); ctx.quadraticCurveTo(cx + 12, cy + 2, cx, cy + 6);
+        ctx.moveTo(cx + 7, cy + 2); ctx.arc(cx, cy + 2, 7, 0, 7);
+      };
+      ctx.save(); ctx.shadowColor = "#ff4f6d"; ctx.shadowBlur = 14;
+      ctx.fillStyle = "#ff3d6e"; shape(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.lineJoin = "round"; shape(); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = "#ffe14a"; ctx.fillRect(cx - 4, cy, 3, 3); ctx.fillRect(cx + 1, cy, 3, 3);
     } else if (o.k === "card" || o.k === "shield") {
       const y = o.y + Math.sin(o.bob) * 6, cx = o.x + o.w / 2, cy = y + o.h / 2;
       const gl = ctx.createRadialGradient(cx, cy, 4, cx, cy, 40); gl.addColorStop(0, o.k === "card" ? "rgba(255,240,160,.9)" : "rgba(122,246,255,.85)"); gl.addColorStop(1, "rgba(255,255,255,0)");
@@ -333,5 +337,5 @@
   }
 
   function start() { if (mode === "run") return; paint(); }
-  window.CardRunner = { start, RUN };
+  window.CardRunner = { start, RUN, get run() { return st; } };
 }
