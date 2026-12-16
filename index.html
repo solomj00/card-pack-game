@@ -6,7 +6,7 @@
   <title>Card Opening Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=71">
+  <link rel="stylesheet" href="style.css?v=72">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -292,6 +292,7 @@
         <button type="button" class="gtab" data-game="memory" aria-pressed="false">🧠 Memory Match</button>
         <button type="button" class="gtab" data-game="battle" aria-pressed="false">⚔️ Card Battle</button>
         <button type="button" class="gtab" data-game="scratch" aria-pressed="false">🎟️ Scratch Cards</button>
+        <button type="button" class="gtab" data-game="run" aria-pressed="false">🏃 Card Dash</button>
       </nav>
       <section class="panel game-pane" data-pane="wall">
       <div class="panel-head"><div><h2>Wheel Wall</h2><p>A whole wall of prize wheels. Spin one, or spin them all at once. The Lucky wheel is free every hour.</p></div>
@@ -301,6 +302,7 @@
     </section>
       <section class="panel game-pane" data-pane="hilo" id="hiloPane" hidden></section>
       <section class="panel game-pane" data-pane="memory" id="memPane" hidden></section>
+      <section class="panel game-pane" data-pane="run" id="runPane" hidden></section>
       <section class="panel game-pane" data-pane="battle" id="battlePane" hidden></section>
       <section class="panel game-pane" data-pane="scratch" id="scratchPane" hidden></section>
     </section>
@@ -408,21 +410,22 @@
 </dialog>
 
 <!-- Load order matters: your cards first, then the game -->
-<script src="cards.js?v=71"></script>
-<script src="published.js?v=71"></script>
-<script src="game.js?v=71"></script>
-<script src="builder.js?v=71"></script>
-<script src="maker.js?v=71"></script>
-<script src="extras.js?v=71"></script>
-<script src="mart.js?v=71"></script>
-<script src="games.js?v=71"></script>
-<script src="minigames.js?v=71"></script>
-<script src="advent.js?v=71"></script>
-<script src="features.js?v=71"></script>
-<script src="profiles.js?v=71"></script>
-<script src="products.js?v=71"></script>
-<script src="backup.js?v=71"></script>
-<script src="show.js?v=71"></script>
-<script src="publish.js?v=71"></script>
+<script src="cards.js?v=72"></script>
+<script src="published.js?v=72"></script>
+<script src="game.js?v=72"></script>
+<script src="builder.js?v=72"></script>
+<script src="maker.js?v=72"></script>
+<script src="extras.js?v=72"></script>
+<script src="mart.js?v=72"></script>
+<script src="games.js?v=72"></script>
+<script src="minigames.js?v=72"></script>
+  <script src="runner.js?v=72"></script>
+<script src="advent.js?v=72"></script>
+<script src="features.js?v=72"></script>
+<script src="profiles.js?v=72"></script>
+<script src="products.js?v=72"></script>
+<script src="backup.js?v=72"></script>
+<script src="show.js?v=72"></script>
+<script src="publish.js?v=72"></script>
 </body>
 </html>

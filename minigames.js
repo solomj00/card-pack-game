@@ -25,7 +25,7 @@
     current = game;
     document.querySelectorAll("#gameTabs .gtab").forEach((b) => b.setAttribute("aria-pressed", b.dataset.game === game));
     document.querySelectorAll("#gamesView .game-pane").forEach((p) => { p.hidden = p.dataset.pane !== game; });
-    ({ wall: () => window.CardGames && window.CardGames.paint(), hilo: hiloStart, memory: memStart, battle: battleStart, scratch: scratchStart })[game]();
+    ({ wall: () => window.CardGames && window.CardGames.paint(), hilo: hiloStart, memory: memStart, battle: battleStart, scratch: scratchStart, run: () => window.CardRunner && window.CardRunner.start() })[game]();
   }
   $("gameTabs").onclick = (e) => { const b = e.target.closest("[data-game]"); if (b) show(b.dataset.game); };
 

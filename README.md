@@ -156,6 +156,15 @@ The **Mini games** tab has five games:
 
 
 
+
+## Card Dash 🏃
+- A free endless runner in **Mini games → Card Dash**. You play a little card running through a sunset city.
+- **Jump:** tap, Space or ↑. Tap again in the air for a double jump.
+- **Duck:** swipe down, S or ↓. Ducking in mid-air drops you fast. Press P to pause.
+- **Obstacles:** jump spikes and crates, and duck or jump bats. It gets faster the longer you run.
+- **Pickups:** coins, 🛡️ sleeves (block one hit) and glowing **?** cards. You keep the cards, up to 5 a day.
+- **Earnings:** the coins you grab, plus 1 coin for every 20 m. Change the numbers in `RUN` at the top of `runner.js`.
+
 ## Packs built into products
 - **Choose the pack inside a product:** every product with packs has a **Packs inside** menu in the Card shop. In the product maker, the same choice is called **Which pack is inside?**
 - **When you pick a pack:** the packs are built in. After the box opens, tap **Rip open all N packs!** and every pack opens at once, with a results screen showing all the hits.

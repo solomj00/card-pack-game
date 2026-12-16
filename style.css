@@ -1946,3 +1946,28 @@ body.bx-lock { overflow: hidden; }
 @keyframes big-pop { 0% { scale: 1; } 40% { scale: 1.08; } 100% { scale: 1; } }
 @media (max-width: 600px) { .rip-stage { scale: .85; } }
 @media (prefers-reduced-motion: reduce) { .burst { display: none; } }
+
+/* =====================  Card Dash (runner)  ===================== */
+.run-wrap { position: relative; border-radius: 16px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.45); user-select: none; -webkit-user-select: none; touch-action: none; }
+.run-wrap canvas { display: block; width: 100%; cursor: pointer; }
+.run-hud { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; gap: 10px; pointer-events: none; font: 800 16px/1 var(--body-font); color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.run-hud span { background: rgba(10,6,20,.45); padding: 6px 10px; border-radius: 999px; }
+.run-hud span:first-child { margin-right: auto; }
+.run-over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(12,6,24,.45); backdrop-filter: blur(2px); padding: 12px; }
+.run-over[hidden] { display: none; }
+.run-card { background: rgba(20,12,34,.92); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 18px 22px; text-align: center; display: grid; gap: 10px; justify-items: center; max-width: 92%; max-height: 100%; overflow: auto; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+.run-card h3 { margin: 0; font: clamp(26px, 5vw, 38px)/1 var(--title-font); color: #ffc46b; }
+.run-card p { margin: 0; }
+.run-best { color: #ffd84a; font-weight: 800; }
+.run-sum { display: grid; gap: 4px; font-size: 14px; }
+.run-sum span { display: flex; justify-content: space-between; gap: 18px; }
+.run-sum .tot { justify-content: center; font-weight: 800; font-size: 16px; margin-top: 4px; }
+.run-cards { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.run-cards .mini { width: 74px; position: relative; }
+.run-pad { position: absolute; bottom: 8px; left: 8px; right: 8px; display: none; justify-content: space-between; pointer-events: none; }
+.run-pad button { pointer-events: auto; border: 0; border-radius: 999px; padding: 12px 18px; font-weight: 800; color: #fff; background: rgba(10,6,20,.5); }
+@media (hover: none) { .run-pad { display: flex; } }
+.run-card { gap: 6px; padding: 14px 20px; }
+.run-card h3 { font-size: clamp(24px, 4.4vw, 34px); }
+.run-cards .mini { width: 54px; }
+.run-card .muted { font-size: 13px; }
