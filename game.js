@@ -1232,6 +1232,11 @@
     const cols = Math.min(10, Math.ceil(Math.sqrt(n * 1.8))), rows = Math.ceil(n / cols);
     return `grid-template-columns:repeat(${cols}, min(150px, ${(86 / cols).toFixed(2)}vw, ${(62 / rows * 5 / 7).toFixed(2)}vh));gap:min(10px, 1.2vw)`;
   }
+  // Safety net: never leave the page unable to scroll. If the scroll lock is on but no
+  // box or product animation is showing, take the lock off.
+  new MutationObserver(() => {
+    if (document.body.classList.contains("bx-lock") && !document.querySelector(".bx:not(.bye), .ubx:not(.bye)")) document.body.classList.remove("bx-lock");
+  }).observe(document.body, { childList: true });
   // =================== The box-opening show ===================
   async function boxFx(packDef, byPack, fresh, opt = {}) {
     if (speed === "instant" || calm) return;

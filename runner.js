@@ -30,7 +30,7 @@
     pane.innerHTML = `<div class="panel-head"><div><h2>Card Dash</h2><p>Run as far as you can through the sunset city. <b>Tap, Space or ↑</b> to jump (tap again in the air for a double jump). <b>Swipe down, S or ↓</b> to duck under bats. Grab coins, 🛡️ sleeves to block one hit, and glowing cards to keep them.</p></div>
         <div class="ww-stats"><span>Best run <b>${fmt(mg.runBest || 0)} m</b></span><span>Most coins <b>${fmt(mg.runTop || 0)}</b></span><span>Cards today <b>${mg.runCards || 0} / ${RUN.cardsPerDay}</b></span></div></div>
       <div class="run-wrap" id="runWrap">
-        <canvas id="runCv" aria-label="Card Dash game. Press Space to jump, down arrow to duck."></canvas>
+        <canvas id="runCv" tabindex="0" aria-label="Card Dash game. Press Space to jump, down arrow to duck."></canvas>
         <div class="run-hud" id="runHud" hidden><span id="runM">0 m</span><span id="runC">🪙 0</span><span id="runS" hidden>🛡️</span></div>
         <div class="run-over" id="runOver"></div>
         <div class="run-pad" aria-hidden="true"><button type="button" id="runDuck">▼ Duck</button><button type="button" id="runJump">▲ Jump</button></div>
@@ -59,7 +59,7 @@
   // ---------- Controls ----------
   let wired = false;
   function wire() {
-    const press = (e) => { e.preventDefault(); act("jump"); };
+    const press = (e) => { e.preventDefault(); cv.focus({ preventScroll: true }); act("jump"); };
     cv.onpointerdown = (e) => { press(e); sy = e.clientY; };
     let sy = null;
     cv.onpointermove = (e) => { if (sy != null && e.clientY - sy > 28) { act("duck"); sy = null; } };
@@ -69,6 +69,8 @@
     if (wired) return; wired = true;
     addEventListener("keydown", (e) => {
       if (!visible() || e.target.closest("input,textarea,select")) return;
+      // Between runs, the arrow keys and Space scroll the page as normal unless you've clicked the game
+      if ((mode === "ready" || mode === "dead") && !$("runWrap").contains(document.activeElement)) return;
       if ([" ", "ArrowUp", "w", "W"].includes(e.key)) { e.preventDefault(); act("jump"); }
       else if (["ArrowDown", "s", "S"].includes(e.key)) { e.preventDefault(); act("duck"); }
       else if (e.key === "p" || e.key === "P" || e.key === "Escape") { if (mode === "run") pause(); else if (mode === "paused") resume(); }
